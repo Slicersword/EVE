@@ -1,5 +1,9 @@
 # Change log
 
+## Project archive — 30 November 2026
+
+- Store the original Lumen preview, body layout drawings and pan/tilt CAD alongside the current guide.
+
 ## KY-033 cliff sensor module
 
 - Identify the TCRT5000 and 74HC14D KY-033 module in the parts list, wiring diagram

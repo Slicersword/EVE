@@ -19,7 +19,7 @@ performing each hands-on acceptance test.
 | Self-modification | No autonomous source editing or execution of model output |
 | Battery system | Two regulated 5 V banks; no SOC/current monitoring, charging control or bare 3S support; PAM8610 uses a separately verified 9 V boost branch |
 | Head position | Manual reference, no encoder/homing switch; loss of steps is undetected; coils release after stopping |
-| Mechanical design | No CAD/STL or universal chassis/fastener dimensions; use the assembly guide and record your choices |
+| Mechanical design | Prototype pan/tilt CAD and STL are archived. Fit depends on your measured components and chassis |
 | Platform | Pi OS Desktop Bookworm / Pi 4 reference target; other hardware/OS needs separate validation |
 | Simulation | Fake serial/sensors only; physical features disabled and state isolated under data/sim |
 | Website | GitHub Pages renders main automatically; a separate static builder provides the offline version |
@@ -43,7 +43,7 @@ build uses the current Pi/Mega interface and setup guide.
 | Earlier audio and privacy modes | Optional local echo-cancel routing is present. Instant interruption of in-progress speech, family voice profiles and separate guest/focus modes are outside this build. Sleep ends motion and pauses the camera. Enabled microphones remain available for voice wake. |
 | Earlier reminder scheduling | Relative reminders and named kitchen timers survive restarts and remain until acknowledged. Recurrence, snooze and spoken clock-time scheduling are outside the current workflow. |
 | Older joystick controller, alternative local model experiments and maintenance tools | Current controls use bounded motion commands. Models use a separate loopback adapter. Doctor, verification and protected source updates are available. |
-| Chassis CAD, build photos and historical reports | The Git build includes assembly and connection guides. Older CAD and image originals remain in historical archives. |
+| Chassis CAD, build photos and historical reports | Assembly and connection guides are under `docs/`. Earlier pan/tilt models and body drawings are in the [project archive](https://github.com/Slicersword/EVE/tree/main/archive/mechanical). |
 | Earlier firmware, field calibration, measurements and device state | Use the firmware and guide from this checkout. Physical commissioning must be performed on the assembled robot. |
 
 Fresh installation still needs an internet connection for Pi OS packages,

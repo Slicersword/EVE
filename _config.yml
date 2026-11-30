@@ -21,6 +21,7 @@ defaults:
     values:
       layout: manual
 exclude:
+  - archive
   - dist
   - _site
   - data

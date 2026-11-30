@@ -1,9 +1,9 @@
 # Mechanical assembly
 
 Choose a four-wheel chassis and head brackets that fit your selected motors,
-display and board mounts. This is a functional assembly guide; no dimensioned CAD,
-STL or universal hole pattern is supplied. Record dimensions and photographs in your
-private build worksheet before drilling or ordering brackets.
+display and board mounts. Record dimensions and photographs in your private build
+worksheet before drilling or ordering brackets. Prototype pan and tilt models are
+available as a dimensional reference. [OpenSCAD and STL files](https://github.com/Slicersword/EVE/tree/main/archive/mechanical/pan-tilt).
 
 ## Base and wheels
 

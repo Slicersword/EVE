@@ -51,6 +51,13 @@ The PAM8610 needs an added regulated 5 V-to-9 V boost branch and a verified volu
 limit for the 4 Ω / 3 W speakers. Confirm actual bank/current and breakout ratings
 before wiring. The optional lithium/BMS system and INA219 are not part of this build.
 
+## Project archive
+
+GitHub also holds the original Lumen preview, body layout drawings and pan/tilt CAD. [Browse the archive](https://github.com/Slicersword/EVE/tree/main/archive).
+
+The repository ZIP includes the current build and archived files.
+[Download the repository ZIP](https://github.com/Slicersword/EVE/archive/refs/heads/main.zip).
+
 ## Verification and limits
 
 Host tests exercise the runtime, protocol and the real sketch using a fake Arduino

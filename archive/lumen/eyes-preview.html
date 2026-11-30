@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>EVE Lumen 60 FPS - eyes preview</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;color:#ddf2eb;background:#060d10}
+*{box-sizing:border-box}body{margin:0;padding:24px}main{max-width:1040px;margin:auto}
+header{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:18px}
+h1{font-size:24px;letter-spacing:.14em;margin:0 0 7px}p{line-height:1.5;color:#a1b9b6;font-size:14px;margin:8px 0}
+.badge{font-size:12px;color:#f0ce94;border:1px solid #544831;border-radius:12px;padding:12px}
+.stage{border:1px solid #22373b;border-radius:24px;overflow:hidden;position:relative;background:#060d10}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1024/600}
+.stage p{margin:0;padding:16px 22px;border-top:1px solid #22373b}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}button,select{font:inherit;font-size:14px;min-height:44px;border:1px solid #365356;background:#0d191e;color:#d5eee5;border-radius:12px;padding:10px 15px;cursor:pointer}
+button[aria-pressed=true]{background:#173630;border-color:#83c8b5}button:focus-visible,select:focus-visible{outline:3px solid #e8c996;outline-offset:3px}
+.controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-top:1px solid #22373b;padding-top:18px}label{font-size:14px}
+footer{margin:20px 0;color:#829c9c;font-size:13px;line-height:1.6}
+@media(max-width:560px){body{padding:14px}header{display:block}.badge{display:inline-block;margin-top:12px}h1{font-size:22px}}
+</style></head><body><main>
+<header><div><h1>EVE / LUMEN</h1><p>One face. Its own rhythm.</p></div><div class="badge">OFFLINE VISUAL DEMO / NOT CONNECTED</div></header>
+<section class="stage" aria-label="Robot expression preview"><canvas id="eyes" aria-label="Animated robot eyes"></canvas><p id="caption" aria-live="polite">Idle</p></section>
+<nav id="expressions" aria-label="Choose an expression"></nav>
+<section class="controls"><button id="cycle" aria-pressed="false">Start showcase</button><label for="quality">Animation</label><select id="quality"><option value="balanced">Smooth / 60 FPS</option><option value="quiet">Quiet / 60 FPS</option><option value="still">Still / low motion</option></select><span id="stats"></span></section>
+<footer>This preview uses the same eye renderer as the robot package. It never contacts a server or opens hardware, a camera or a microphone. Expressions are authored animation, not emotion detection. Active animations target 60 FPS even in Quiet mode. Still mode and hidden tabs intentionally do not animate. Measured draw-call cadence belongs to this browser; it does not verify a physical Raspberry Pi display.</footer>
+</main><script>/* EVE Lumen / deterministic, hardware-free Canvas 2D expression engine.
+   No framework, WebGL, per-frame blur, network, camera or microphone access. */
+(function(root) {
+  'use strict';
+  const clamp=(x,a,b)=>Math.min(b,Math.max(a,Number.isFinite(x)?x:a));
+  const smooth=(a,b,dt,rate=10)=>a+(b-a)*(1-Math.exp(-rate*clamp(dt,0,.1)));
+  const base={left:1,right:1,pupil:.54,tiltL:0,tiltR:0,gx:0,gy:0,smile:.22,mouth:0,brow:0,cheek:0,hue:177};
+  const presets={
+    idle:{}, warm:{left:.88,right:.88,smile:.7,cheek:.7,hue:169,pupil:.61},
+    curious:{left:1.12,right:.8,tiltL:-.055,tiltR:.05,gx:.18,gy:-.12,brow:.4,smile:.13},
+    calm:{left:.55,right:.55,smile:.36,pupil:.49,hue:189},
+    celebrate:{left:.5,right:.5,smile:1,mouth:.55,cheek:.9,hue:43},
+    thinking:{left:.65,right:.85,gx:.25,gy:-.28,smile:0,brow:.35,hue:210,pupil:.43},
+    sleepy:{left:.22,right:.25,pupil:.44,smile:.05,mouth:.12,hue:218},
+    focused:{left:.67,right:.67,tiltL:.045,tiltR:-.045,pupil:.4,smile:0,brow:-.12,hue:188},
+    delighted:{left:.66,right:.66,smile:.9,mouth:.4,cheek:1,hue:157},
+    shy:{left:.74,right:.8,gx:-.15,gy:.2,tiltL:.06,tiltR:-.035,smile:.48,cheek:1,hue:323},
+    surprised:{left:1.16,right:1.16,pupil:.4,mouth:.8,smile:0,brow:.75,hue:48},
+    confused:{left:.62,right:1.12,tiltL:.11,tiltR:-.065,gx:-.15,smile:-.12,brow:.5,hue:51},
+    proud:{left:.72,right:.72,gy:-.13,smile:.65,tiltL:-.03,tiltR:.03,hue:41},
+    playful:{left:.72,right:1.02,tiltL:-.08,tiltR:-.05,gx:.22,smile:.8,cheek:.5,hue:166},
+    wink:{left:.06,right:.95,tiltL:-.02,pupil:.56,smile:.72,cheek:.7,hue:167},
+    namaste:{left:.1,right:.1,gy:.1,smile:.55,cheek:.3,hue:34},
+    gentle:{left:.66,right:.74,tiltL:-.035,tiltR:.035,smile:.55,pupil:.61,cheek:.25,hue:175},
+    determined:{left:.76,right:.76,tiltL:.1,tiltR:-.1,pupil:.43,smile:.15,brow:-.4,hue:181},
+    speaking:{left:.95,right:.95,smile:.38,mouth:.4,hue:165},
+    stop:{left:.62,right:.62,tiltL:.06,tiltR:-.06,pupil:.36,smile:0,hue:10},
+    disconnected:{left:.28,right:.28,pupil:.45,smile:0,hue:211}
+  };
+  function profile(name){return Object.assign({},base,presets[name]||presets.idle);}
+  function blinkEnvelope(t){
+    if(t<0 || t>=.25)return 1;
+    if(t<.085)return 1-Math.sin(t/.085*Math.PI/2);
+    if(t<.105)return .025;
+    const k=(t-.105)/.145;return .025+.975*(1-Math.pow(1-k,3));
+  }
+  // Active animation cadence is invariant: no AI/quiet/slow fallback rates.
+  const TARGET_FPS=60, FRAME_MS=1000/TARGET_FPS;
+  function frameBudget(){return TARGET_FPS;}
+  class FramePacer {
+    constructor(){this.reset();}
+    reset(){this.next=null;this.previous=null;}
+    accept(stamp){
+      if(!Number.isFinite(stamp)||(this.previous!==null&&stamp<=this.previous))return false;
+      this.previous=stamp;
+      if(this.next===null){this.next=stamp+FRAME_MS;return true;}
+      // Phase-locked deadlines tolerate rAF timestamp jitter without halving 60 Hz.
+      // Faster displays skip surplus callbacks, not animation time. Never catch up
+      // with a burst of invisible renders after a stall.
+      if(stamp+1.25<this.next)return false;
+      this.next+=Math.max(1,Math.floor((stamp-this.next)/FRAME_MS)+1)*FRAME_MS;
+      return true;
+    }
+  }
+  const percentile=(values,p)=>values.length?values.slice().sort((a,b)=>a-b)[Math.max(0,Math.ceil(values.length*p)-1)]:0;
+  class FrameMeter {
+    constructor(capacity=600){
+      this.capacity=capacity;this.intervals=new Float64Array(capacity);
+      this.costs=new Float64Array(capacity);this.reset();
+    }
+    reset(){this.last=null;this.count=0;this.position=0;}
+    record(stamp,drawMs){
+      if(!Number.isFinite(stamp)||!Number.isFinite(drawMs)||drawMs<0)return;
+      if(this.last!==null){
+        const gap=stamp-this.last;if(gap<=0)return;
+        this.intervals[this.position]=gap;this.costs[this.position]=drawMs;
+        this.position=(this.position+1)%this.capacity;this.count=Math.min(this.capacity,this.count+1);
+      }
+      this.last=stamp;
+    }
+    summary(){
+      const gaps=Array.from(this.intervals.subarray(0,this.count));
+      const costs=Array.from(this.costs.subarray(0,this.count));
+      const elapsed=gaps.reduce((a,b)=>a+b,0);
+      const late=gaps.filter(v=>v>FRAME_MS*1.5).length;
+      return {target:TARGET_FPS,fps:elapsed?1000*this.count/elapsed:0,samples:this.count,
+        elapsedMs:elapsed,p95Ms:percentile(gaps,.95),p99Ms:percentile(gaps,.99),
+        maxMs:gaps.length?Math.max(...gaps):0,lateFrames:late,
+        lateFraction:this.count?late/this.count:0,
+        drawMs:costs.length?costs.reduce((a,b)=>a+b,0)/costs.length:0,
+        drawP95Ms:percentile(costs,.95)};
+    }
+  }
+  class FrameCapture {
+    constructor(seconds=60){
+      if(!Number.isFinite(seconds)||seconds<1||seconds>600)throw new Error('Capture duration must be 1 to 600 seconds');
+      this.durationMs=seconds*1000;this.meter=new FrameMeter(40000);this.start=null;
+      this.end=null;this.aiBusyFrames=0;this.modes=new Set();this.reasons=new Set();
+    }
+    record(stamp,cost,{busy=false,mode='unknown'}={}){
+      if(this.start===null)this.start=stamp;
+      this.end=stamp;this.meter.record(stamp,cost);
+      if(busy)this.aiBusyFrames++;
+      this.modes.add(String(mode));return stamp-this.start>=this.durationMs;
+    }
+    finish(reason=null){
+      if(reason)this.reasons.add(reason);
+      const summary=this.meter.summary();
+      const complete=this.start!==null&&this.end-this.start>=this.durationMs&&!this.reasons.size;
+      // This is a transparent, near-60 callback-cadence check, not proof of
+      // compositor presentation, display scan-out, or physical Pi acceptance.
+      const tolerance={minimumFps:59.5,maximumP95Ms:18,maximumLateFraction:.005};
+      return {schema:1,targetFps:TARGET_FPS,requestedSeconds:this.durationMs/1000,
+        complete,invalidReasons:[...this.reasons],...summary,
+        cadenceWithinTolerance:complete&&summary.fps>=tolerance.minimumFps&&summary.p95Ms<=tolerance.maximumP95Ms&&summary.lateFraction<=tolerance.maximumLateFraction,
+        tolerance,aiBusyFrames:this.aiBusyFrames,modes:[...this.modes],
+        measurement:'Browser rAF draw-call intervals; GPU presentation and physical display refresh are not measured',
+        physicalPiAcceptance:'NOT_VERIFIED',
+        intervalsMs:Array.from(this.meter.intervals.subarray(0,this.meter.count)),
+        drawCostsMs:Array.from(this.meter.costs.subarray(0,this.meter.count))};
+    }
+  }
+  function sfc(seed){let x=seed>>>0;return()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;};}
+  function pathEye(ctx,w,h){
+    // Convex organic rectangle: no raster textures to stretch when lids move.
+    const x=w/2,y=h/2,r=Math.min(61,h*.44);
+    ctx.beginPath();ctx.moveTo(-x+r,-y);
+    ctx.bezierCurveTo(-x*.23,-y-3,x*.23,-y-3,x-r,-y);
+    ctx.quadraticCurveTo(x,-y,x,-y+r);
+    ctx.lineTo(x,y-r);ctx.quadraticCurveTo(x,y,x-r,y);
+    ctx.bezierCurveTo(x*.2,y+2,-x*.2,y+2,-x+r,y);
+    ctx.quadraticCurveTo(-x,y,-x,y-r);ctx.lineTo(-x,-y+r);
+    ctx.quadraticCurveTo(-x,-y,-x+r,-y);ctx.closePath();
+  }
+  class LumenEyes {
+    constructor(canvas,onStats=()=>{}){
+      this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});
+      canvas.width=1024;canvas.height=600;
+      this.state=null;this.connected=false;this.quiet=false;this.reduced=false;
+      this.current=profile('idle');this.random=sfc(1742);this.signature='';
+      this.time=0;this.last=0;this.nextBlink=3;this.blink=-10;this.blink2=-10;
+      this.gazeX=0;this.gazeY=0;this.targetX=0;this.targetY=0;this.nextGaze=2;
+      this.fpsAt=null;this.onStats=onStats;this.slow=false;
+      this.pacer=new FramePacer();this.meter=new FrameMeter();this.last=null;
+      this.dirty=true;this.wasReduced=false;this.onFrame=()=>{};this.onReport=()=>{};
+      this.capture=null;this.lastReport=null;this.callback=t=>this.loop(t);
+      this.cost=0;this.gradientKey='';this.drawCount=0;this.running=false;
+      this.visibility=()=>{
+        cancelAnimationFrame(this.raf);this.last=null;this.pacer.reset();this.meter.reset();this.fpsAt=null;
+        if(document.hidden){this.finishCapture('page_hidden');return;}
+        this.dirty=true;if(this.running)this.raf=requestAnimationFrame(this.callback);
+      };
+      document.addEventListener('visibilitychange',this.visibility);
+      this.glow=document.createElement('canvas');this.glow.width=this.glow.height=192;
+      const g=this.glow.getContext('2d'),r=g.createRadialGradient(96,96,10,96,96,96);
+      r.addColorStop(0,'rgba(59,215,183,.16)');r.addColorStop(.55,'rgba(34,143,132,.065)');r.addColorStop(1,'rgba(0,0,0,0)');
+      g.fillStyle=r;g.fillRect(0,0,192,192);
+    }
+    update(state,connected){
+      this.state=state;this.connected=connected;this.dirty=true;
+      const id=state?.signature?.id||'preview';
+      if(id!==this.signature){
+        this.signature=id;let seed=1;for(const c of id)seed=(seed*31+c.charCodeAt(0))>>>0;
+        this.random=sfc(seed||1);this.nextBlink=this.time+2+this.random()*2;
+      }
+    }
+    start(){
+      if(this.running)return;this.running=true;this.last=null;this.pacer.reset();this.meter.reset();this.fpsAt=null;
+      this.raf=requestAnimationFrame(this.callback);
+    }
+    destroy(){this.finishCapture('renderer_stopped');this.running=false;cancelAnimationFrame(this.raf);document.removeEventListener('visibilitychange',this.visibility);}
+    startCapture(seconds=60){
+      if(this.reduced||document.hidden)throw new Error('Use a visible animated mode to measure cadence');
+      this.capture=new FrameCapture(seconds);this.lastReport=null;
+    }
+    finishCapture(reason=null){
+      if(!this.capture)return;
+      this.lastReport=this.capture.finish(reason);this.capture=null;this.onReport(this.lastReport);
+    }
+    loop(stamp){
+      if(!this.running||document.hidden)return;
+      if(this.reduced!==this.wasReduced){
+        if(this.reduced)this.finishCapture('still_mode');
+        this.wasReduced=this.reduced;this.dirty=true;this.last=null;this.pacer.reset();this.meter.reset();this.fpsAt=null;
+      }
+      if(this.pacer.accept(stamp)){
+        const dt=this.last===null?1/TARGET_FPS:clamp((stamp-this.last)/1000,0,.1);
+        this.last=stamp;
+        if(!this.reduced||this.dirty){
+          const before=performance.now();this.draw(dt);this.onFrame(dt,stamp);
+          const spent=performance.now()-before;this.dirty=false;
+          this.cost=smooth(this.cost,spent,dt,2);this.slow=this.cost>10;
+          if(!this.reduced){
+            this.meter.record(stamp,spent);
+            if(this.capture&&this.capture.record(stamp,spent,{busy:!!this.state?.ai_busy,mode:this.state?.mode||'preview'}))this.finishCapture();
+          }
+        }
+      }
+      if(this.fpsAt===null)this.fpsAt=stamp;
+      if(stamp-this.fpsAt>=1000){
+        this.onStats({...this.meter.summary(),reduced:this.reduced,
+          detail:(this.quiet||this.slow)?'lean':'full',
+          captureSeconds:this.capture?Math.max(0,(this.capture.durationMs-(stamp-(this.capture.start??stamp)))/1000):null});
+        this.fpsAt=stamp;
+      }
+      this.raf=requestAnimationFrame(this.callback);
+    }
+    draw(dt){
+      const ctx=this.ctx,s=this.state;
+      const expr=!this.connected?'disconnected':s?.stopped?'stop':s?.ai_busy?'thinking':s?.speaking?'speaking':s?.expression||'idle';
+      const p=profile(expr),reduced=this.reduced;
+      if(!reduced)this.time+=dt;
+      const t=this.time;
+      // A small, stable variation in neutral colour belongs to this instance.
+      if(this.connected && Number.isFinite(s?.expression_hue))p.hue=s.expression_hue;
+      for(const key of Object.keys(p)){
+        if(key==='hue'){
+          const d=((p.hue-this.current.hue+540)%360)-180;
+          this.current.hue=(this.current.hue+d*(reduced?1:1-Math.exp(-dt*3))+360)%360;
+        }else this.current[key]=reduced?p[key]:smooth(this.current[key],p[key],dt,key==='pupil'?5:9);
+      }
+      if(!reduced&&t>this.nextGaze){
+        this.targetX=(this.random()-.5)*.2;this.targetY=(this.random()-.5)*.12;
+        this.nextGaze=t+2+this.random()*3;
+      }
+      this.gazeX=smooth(this.gazeX,reduced?0:this.targetX,dt,13);
+      this.gazeY=smooth(this.gazeY,reduced?0:this.targetY,dt,13);
+      if(!reduced&&this.connected&&t>this.nextBlink){
+        this.blink=t;this.blink2=this.random()<.16?t+.36:-10;
+        this.nextBlink=t+clamp(s?.signature?.blink_period||4.5,3,6)+this.random()*1.4;
+      }
+      const blink=reduced?1:Math.min(blinkEnvelope(t-this.blink),blinkEnvelope(t-this.blink2));
+      const c=this.current,hue=Math.round(c.hue/2)*2;
+      this.palette(hue);
+      ctx.fillStyle='#060d10';ctx.fillRect(0,0,1024,600);
+      if(!this.quiet&&!this.slow){
+        ctx.globalAlpha=this.connected?.9:.35;
+        ctx.drawImage(this.glow,164,85,326,352);ctx.drawImage(this.glow,534,85,326,352);
+        ctx.globalAlpha=1;
+      }
+      const breath=reduced?0:(this.quiet?.35:1)*Math.sin(t*Math.PI*2/(s?.signature?.breath_period||5.2))*1.9;
+      const gx=clamp(c.gx+this.gazeX*(this.quiet?.35:1),-.4,.4)*61,gy=clamp(c.gy+this.gazeY*(this.quiet?.35:1),-.4,.4)*45;
+      this.eye(328,256+breath,254,210*c.left,blink,gx,gy,c.tiltL,c.pupil,hue,-1);
+      this.eye(696,256+breath,254,210*c.right,blink,gx,gy,c.tiltR,c.pupil,hue,1);
+      // Quiet, individually controllable brow arcs; they never obstruct the eyes.
+      if(Math.abs(c.brow)>.03){
+        ctx.globalAlpha=.5;ctx.strokeStyle=this.light;ctx.lineWidth=5;ctx.lineCap='round';
+        for(const [x,sign] of [[328,-1],[696,1]]){
+          ctx.beginPath();ctx.moveTo(x-61,121-c.brow*14+sign*8);ctx.quadraticCurveTo(x,113-c.brow*23,x+61,121-c.brow*14-sign*8);ctx.stroke();
+        }ctx.globalAlpha=1;
+      }
+      if(c.cheek>.015){
+        ctx.strokeStyle='#f1b5a6';ctx.lineWidth=3;ctx.lineCap='round';ctx.globalAlpha=c.cheek*.52;
+        for(const cx of [235,789])for(let i=0;i<3;i++){
+          ctx.beginPath();ctx.moveTo(cx-13+i*10,377);ctx.lineTo(cx-16+i*10,388);ctx.stroke();
+        }ctx.globalAlpha=1;
+      }
+      const talk=expr==='speaking'&&!reduced?.15+.28*(.5+.5*Math.sin(t*13))**2:0;
+      const mouth=Math.max(c.mouth,talk),mx=512,my=424;
+      ctx.lineWidth=5;ctx.strokeStyle=this.light;ctx.lineCap='round';ctx.lineJoin='round';
+      if(mouth>.15){
+        ctx.beginPath();ctx.ellipse(mx,my,22+28*c.smile,5+mouth*22,0,0,Math.PI*2);ctx.stroke();
+      }else{
+        ctx.beginPath();ctx.moveTo(mx-42,my);ctx.quadraticCurveTo(mx,my+33*c.smile,mx+42,my);ctx.stroke();
+      }
+      // Three tiny signature pips: decorative only, not a sensor or battery gauge.
+      if(expr==='thinking'&&!reduced){
+        for(let i=0;i<3;i++){
+          ctx.globalAlpha=.3+.6*(.5+.5*Math.sin(t*4-i*.8));ctx.fillStyle=this.light;
+          ctx.beginPath();ctx.arc(496+i*16,471,3.2,0,Math.PI*2);ctx.fill();
+        }ctx.globalAlpha=1;
+      }
+      this.drawCount++;
+    }
+    palette(hue){
+      if(this.gradientKey===hue)return;
+      this.gradientKey=hue;this.light=`hsl(${hue} 73% 79%)`;
+      const c=this.ctx;
+      this.fill=c.createLinearGradient(0,-120,0,120);
+      this.fill.addColorStop(0,`hsl(${hue-6} 80% 85%)`);
+      this.fill.addColorStop(.17,`hsl(${hue} 69% 65%)`);
+      this.fill.addColorStop(.63,`hsl(${hue+5} 58% 45%)`);
+      this.fill.addColorStop(1,`hsl(${hue+15} 62% 24%)`);
+      this.iris=c.createRadialGradient(-13,-20,14,0,0,97);
+      this.iris.addColorStop(0,'#071318');this.iris.addColorStop(.69,'#071318');
+      this.iris.addColorStop(.84,`hsl(${hue+14} 59% 16%)`);
+      this.iris.addColorStop(1,`hsla(${hue} 61% 77% / .37)`);
+    }
+    eye(x,y,w,h,blink,gx,gy,tilt,pupil,hue,side){
+      const c=this.ctx,hh=Math.max(8,h*blink);
+      c.save();c.translate(x,y);c.rotate(tilt);c.globalAlpha=this.connected?1:.46;
+      // Fully closed lids form a continuous line; never show a black pupil through them.
+      if(hh<29){
+        c.strokeStyle=this.light;c.lineWidth=5;c.lineCap='round';
+        c.beginPath();c.moveTo(-w*.39,0);c.quadraticCurveTo(0,10,w*.39,0);c.stroke();
+        c.restore();return;
+      }
+      // The glow is cached. Only the small eye geometry and iris repaint per frame.
+      pathEye(c,w,hh);c.fillStyle=this.fill;c.fill();
+      c.strokeStyle=`hsla(${hue} 80% 91% / .42)`;c.lineWidth=1.7;c.stroke();
+      c.save();c.clip();
+      const r=w*clamp(pupil,.25,.72)*.62;
+      c.save();c.translate(gx,gy);
+      c.fillStyle=this.iris;c.beginPath();c.ellipse(0,0,r,r*1.13,0,0,Math.PI*2);c.fill();
+      c.strokeStyle=`hsla(${hue} 85% 80% / .18)`;c.lineWidth=2;c.stroke();
+      // Three catchlights imply curved glass; eye travel is independent of lids.
+      c.fillStyle='rgba(232,255,248,.94)';c.beginPath();c.ellipse(-r*.34,-r*.59,r*.25,r*.115,-.38,0,Math.PI*2);c.fill();
+      c.fillStyle='rgba(204,250,235,.66)';c.beginPath();c.arc(r*.34,r*.48,4.2,0,Math.PI*2);c.fill();
+      c.fillStyle='rgba(232,255,248,.38)';c.beginPath();c.arc(r*.45,-r*.55,2.5,0,Math.PI*2);c.fill();c.restore();
+      // Curved lower caustic is clipped to the moving lid outline.
+      c.strokeStyle=`hsla(${hue-10} 95% 89% / .25)`;c.lineWidth=2;
+      c.beginPath();c.moveTo(-w*.29,h*.4);c.quadraticCurveTo(0,h*.47,w*.27,h*.4);c.stroke();
+      c.restore();
+      if(blink>.8&&hh>130){
+        c.strokeStyle='rgba(248,214,151,.75)';c.lineWidth=2;c.lineCap='round';
+        c.beginPath();c.moveTo(side*(w/2-19),hh/2-27);c.lineTo(side*(w/2-19),hh/2-19);c.stroke();
+      }
+      c.restore();
+    }
+  }
+  const exported={LumenEyes,FramePacer,FrameMeter,FrameCapture,TARGET_FPS,FRAME_MS,profile,blinkEnvelope,frameBudget,clamp,smooth,previewNames:Object.keys(presets).slice(0,18)};
+  if(typeof module!=='undefined'&&module.exports)module.exports=exported;
+  else root.EveEyes=exported;
+})(typeof globalThis!=='undefined'?globalThis:this);
+</script><script>
+'use strict';
+const caption=document.querySelector('#caption'),stats=document.querySelector('#stats');
+const names=EveEyes.previewNames;
+const eyes=new EveEyes.LumenEyes(document.querySelector('#eyes'),s=>{stats.textContent=s.reduced?'Still mode':s.fps.toFixed(1)+' FPS measured / '+s.target+' target / P95 '+s.p95Ms.toFixed(2)+' ms';});
+let state={expression:'idle',signature:{id:'lumen-visual-preview',blink_period:4.2,breath_period:5.2},stopped:false,ai_busy:false,speaking:false};
+let cycling=false,timer=null;
+function show(name){state={...state,expression:name};eyes.update(state,true);caption.textContent=name.charAt(0).toUpperCase()+name.slice(1);for(const b of document.querySelectorAll('[data-expression]'))b.setAttribute('aria-pressed',String(b.dataset.expression===name));}
+function endCycle(){cycling=false;clearTimeout(timer);document.querySelector('#cycle').textContent='Start showcase';document.querySelector('#cycle').setAttribute('aria-pressed','false');}
+function schedule(){clearTimeout(timer);if(cycling&&!document.hidden)timer=setTimeout(()=>{show(names[(names.indexOf(state.expression)+1)%names.length]);schedule();},4500);}
+for(const name of names){const b=document.createElement('button');b.dataset.expression=name;b.textContent=name.charAt(0).toUpperCase()+name.slice(1);b.addEventListener('click',()=>{endCycle();show(name);});document.querySelector('#expressions').append(b);}
+document.querySelector('#cycle').addEventListener('click',()=>{if(cycling){endCycle();return;}cycling=true;document.querySelector('#cycle').textContent='Pause showcase';document.querySelector('#cycle').setAttribute('aria-pressed','true');schedule();});
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+function quality(){const q=document.querySelector('#quality').value;eyes.reduced=motion.matches||q==='still';eyes.quiet=q==='quiet';}
+motion.addEventListener('change',quality);document.querySelector('#quality').addEventListener('change',quality);
+document.addEventListener('visibilitychange',schedule);window.addEventListener('pagehide',()=>{endCycle();eyes.destroy();});
+quality();show('idle');eyes.start();
+</script></body></html>
