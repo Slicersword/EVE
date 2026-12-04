@@ -23,7 +23,9 @@ elif [ "$(git -C "$source_dir" rev-parse HEAD)" != "$revision" ]; then
   git -C "$source_dir" switch --detach "$revision"
 fi
 [ "$(git -C "$source_dir" rev-parse HEAD)" = "$revision" ]
-cmake -S "$source_dir" -B "$source_dir/build" -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF
+# Compile for the Pi 4 instruction set even on a newer ARM64 build host.
+cmake -S "$source_dir" -B "$source_dir/build" -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF \
+  -DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8-a
 cmake --build "$source_dir/build" --parallel 2 --target whisper-cli
 model=models/ggml-tiny.bin
 digest=be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21
