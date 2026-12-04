@@ -53,6 +53,13 @@ at the final mounting height. Place the front sensors far enough ahead of the
 wheels that measured stopping distance fits inside the margin.
 Do not test on a real staircase. Use a secured chassis and a removable floor target.
 
+Label the distance cables **FL**, **FR** and **Rear** before closing the body.
+During M04 put a flat target within the supported 30–1000 mm range of each
+sensor. Move one target at a time and watch the matching status value. During
+M05 use an obstacle inside the forward stop threshold on each front channel in
+turn. Keep the rear target in range for this bench test. An out-of-range rear
+reading blocks motion even with a clear path ahead.
+
 ## Audio and final inspection
 
 Mount the two INMP441 microphones and amplified speakers with physical separation and

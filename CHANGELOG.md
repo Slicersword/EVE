@@ -1,5 +1,20 @@
 # Change log
 
+## Beginner build and Pi dependencies — 4 December 2026
+
+- M00 targets the Bookworm 64-bit desktop image. A fresh installation stops if the
+  destination exists and checks that Pi drivers load after reconnecting PuTTY.
+- Install Arduino CLI 1.6.0 in EVE's environment and AVR Boards 1.8.8. M02
+  uploads the binary from the compilation that just finished.
+- Refresh Blinka, the VL53L0X driver and the Pi 4 GPIO backend. Reserve the I2S
+  pin group when validating local GPIO assignments.
+- M04 checks all three distance and cliff channels and the live Mega firmware.
+  M12 checks the identity reply, M15 reads reminders, and M17 checks live readings.
+- M13 installs whisper.cpp v1.9.6 and verifies the multilingual model checksum.
+  Existing V3 builders can run the M00 installer with EVE stopped and actuator
+  power off, reconnect PuTTY, then repeat the checks for any updated subsystem.
+  Run the M13 voice installer if using local speech recognition.
+
 ## Project archive — 30 November 2026
 
 - Store the original Lumen preview, body layout drawings and pan/tilt CAD alongside the current guide.

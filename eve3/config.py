@@ -112,6 +112,7 @@ def _check_values(cfg):
     gpio = sensors["tof_xshut"] + [cfg["touch"]["head_gpio"], cfg["touch"]["back_gpio"], cfg["camera"]["led_gpio"]]
     _need(len(sensors["tof_xshut"]) == 3 and len(set(gpio)) == len(gpio)
           and all(4 <= p <= 27 for p in gpio), "Pi GPIO assignments must be distinct BCM4..27 (I2C pins reserved)")
+    _need(set(gpio).isdisjoint({18, 19, 20, 21}), "BCM18 through BCM21 are reserved by the Pi 4 I2S pin group")
     pins = cfg["pins"]["mega"]
     for key, length in (("left", 7), ("right", 7), ("pan", 4), ("tilt", 4), ("cliff", 3)):
         _need(len(pins[key]) == length, f"pins.mega.{key}: need {length} pins")

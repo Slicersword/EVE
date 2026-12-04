@@ -39,9 +39,11 @@ optional local speech/model latency must be measured. The display target is
 
 The installer uses Raspberry Pi OS packages (`raspi-config`, `raspi-utils`,
 `python3-picamera2`). Generic Debian/Ubuntu, Lite without a desktop, Pi 5 and newer
-OS releases need their own compatibility checks. Do not assume a current default
-image is Bookworm. In Imager, select a Bookworm 64-bit Desktop image if offered,
-or obtain it from Raspberry Pi's official OS archive and use “Use custom”.
+OS releases need their own compatibility checks. In Imager choose **Raspberry Pi OS
+(Legacy, 64-bit)** with a desktop, and check the description says **Bookworm**.
+If Imager offers only Trixie, download the Bookworm desktop image and select
+“Use custom”. An existing supported Pi can proceed directly to Software setup.
+[Official operating system images](https://www.raspberrypi.com/software/operating-systems/).
 
 ## Prepare a fresh Pi
 

@@ -63,10 +63,15 @@ stop and stale-link behavior before proceeding to motion.
 **PuTTY 1**
 
 ```bash
-sudo apt-get update && sudo apt-get install -y git
-git clone https://github.com/Slicersword/EVE.git "$HOME/eve3"
-cd "$HOME/eve3" || exit 1
-bash scripts/setup_pi.sh
+(
+  set -e
+  test ! -e "$HOME/eve3" || { echo "An EVE folder already exists. Use Resume an existing robot above."; exit 1; }
+  sudo apt-get update
+  sudo apt-get install -y git
+  git clone https://github.com/Slicersword/EVE.git "$HOME/eve3"
+  cd "$HOME/eve3"
+  bash scripts/setup_pi.sh
+)
 ```
 
 The clone refuses an occupied destination. Choose a fresh folder instead of
@@ -120,11 +125,13 @@ Leave motor power off. Identify the actual device; genuine Mega boards may use
 
 ```bash
 ls -l /dev/serial/by-id/ /dev/ttyUSB* /dev/ttyACM* 2>/dev/null || true
-arduino-cli board list
+.venv/bin/arduino-cli board list
 ```
 
-If arduino-cli is not in PATH, use `"$HOME/bin/arduino-cli" board list`.
-Set the actual device path, replacing the example:
+Run this from the project folder. On an older checkout, the CLI may be in PATH
+or in `~/bin`. A CH340-based Mega can appear as “Unknown” in the board list.
+Compare the list with USB disconnected and connected while motor power is off.
+Select the path that appears for your Mega, replacing the example:
 
 ```bash
 ./eve cfg set serial.port /dev/ttyUSB0
@@ -145,6 +152,28 @@ Camera/display packages are installed for the complete reference build even if
 those features will be enabled at a later stage. Package installation requires
 internet; host tests and the generated documentation work without hardware.
 
+### Packages used on the reference Pi
+
+| Part of the build | Installed by | How to check it |
+|---|---|---|
+| Pi OS Bookworm desktop, Python 3.11, Picamera2, OpenCV, GPIO Zero, ALSA, eSpeak NG and Chromium | Pi OS package manager at M00. Camera and desktop packages follow the installed Pi OS release. | After reconnecting PuTTY, M00 imports the drivers. M01 checks the actual display, M10 the camera, and M13 both audio directions. |
+| Mega USB serial and MPU6050 | Bookworm's pyserial and smbus2 packages | At M02 unplug/reconnect the Mega and check its firmware ID. At M04 tip the supported chassis and observe the tilt reading. |
+| Three GY-530 modules | EVE's Python environment installs Blinka 10.4.0, gpiod 2.6.0 and VL53L0X 3.6.19. Blinka uses the v2 GPIO interface on Pi 4. | At M04 the isolation scan identifies each module. The running robot must then report three independent distances. |
+| Mega firmware | Arduino CLI 1.6.0 in the EVE environment, Arduino AVR Boards 1.8.8 | M02 compiles and uploads from the Pi over USB and checks the running firmware. |
+| Local speech recognition | M13 builds whisper.cpp v1.9.6 and verifies the SHA-256 of the multilingual tiny model. | Speak a short phrase in each language and check recognition and response time in your room. |
+
+Use the M00 installer to repair a partial installation in a known V3 checkout.
+Keep EVE stopped and actuator power off. Reconnect PuTTY before the M00 driver
+check. On an existing robot, keep your private settings and recorded stages.
+An interrupted M13 model download can be retried with the same M13 command.
+
+[Arduino CLI releases](https://github.com/arduino/arduino-cli/releases) ·
+[Arduino AVR Boards](https://github.com/arduino/ArduinoCore-avr/releases) ·
+[Blinka Pi backend requirements](https://github.com/adafruit/Adafruit_Blinka/blob/10.4.0/src/adafruit_blinka/platform_dependencies.json) ·
+[VL53L0X driver](https://pypi.org/project/adafruit-circuitpython-vl53l0x/) ·
+[whisper.cpp releases](https://github.com/ggml-org/whisper.cpp/releases) ·
+[model checksum](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-tiny.bin).
+
 <a id="m00"></a>
 
 ## M00 - Foundation: fresh install and self-tests
@@ -159,7 +188,7 @@ cd "$HOME/eve3" || exit 1
 ./eve stage M00
 ```
 
-Automatic checks (`./eve stage M00`): config loads and is valid; virtual environment exists; all software self-tests pass (takes ~30 s).
+Automatic checks (`./eve stage M00`): config loads and is valid; using this installation's virtual environment; Pi drivers import in the EVE environment; all software self-tests pass (takes ~30 s).
 
 **Your test:** Bank B (motor power) stays OFF for M00-M02. `./eve doctor` shows PASS for config, venv and Python. The source is in a fresh folder; no hardware commissioning flags have been set.
 
@@ -321,7 +350,7 @@ Stop EVE with Ctrl+C in PuTTY 1. Keep Bank B off; reflash the changed cliff cali
 ./eve flash && ./eve run
 ```
 
-Automatic checks (`./eve stage M04`): distance sensors all give numbers; tilt sensor gives a number; robot standing level (tilt under 10 degrees); sensor data is fresh; cliff sensors calibrated; no cliff seen while standing on the floor.
+Automatic checks (`./eve stage M04`): all three distance readings are in range; tilt sensor gives a number; robot standing level (tilt under 10 degrees); sensor data is fresh; cliff sensors calibrated; three live cliff channels report safe floor; Mega online with the calibrated firmware.
 
 **Your test:** `./eve status`: Distance shows three numbers 30-1000 that change when you move your hand in front of each sensor (order: front-left, front-right, rear). Tilt is near 0 on the floor and rises when you tip the robot. Each KY-033 raw value flips when you remove its floor target from beneath the supported chassis.
 
@@ -346,7 +375,7 @@ Ctrl+C stops watch. Perform each refusal test described below, then clear only a
 
 Automatic checks (`./eve stage M05`): wheels are blocked (nothing is commissioned to move yet); a reason is always given.
 
-**Your test:** `Wheels:` stays blocked (nothing is commissioned to move yet) - that is correct. Watch the line `Sensors say:`. It must read `all clear` when the robot stands free on the floor, and change within half a second to: (a) `obstacle` with a hand 10 cm in front; (b) `cliff` when a corner is lifted over an edge (Mega latched=True); (c) `tilt` when tipped past ~30 degrees; (d) `...stale or missing` when the Mega USB is pulled (and Mega OFFLINE). (e) `./eve estop` shows LATCHED: emergency stop. After each, `./eve ctl clear` succeeds only when the cause is gone.
+**Your test:** `Wheels:` stays blocked (nothing is commissioned to move yet) - that is correct. Watch the line `Sensors say:`. It must read `all clear` when the robot stands free on the floor, and change within half a second to: (a) `obstacle` with a target 10 cm in front of each front sensor in turn; test the rear separately within range and confirm its reading changes. (b) `cliff` when you slide a floor target away from each cliff module with the chassis secured (Mega latched=True); (c) `tilt` when tipped past ~30 degrees; (d) `...stale or missing` when the Mega USB is pulled (and Mega OFFLINE). (e) `./eve estop` shows LATCHED: emergency stop. Restore safe readings, then clear the latch. A successful clear acknowledges the latch. A remaining front obstacle still blocks driving.
 
 Then: `./eve stage M05 done`
 
@@ -433,7 +462,7 @@ Stop EVE with Ctrl+C and restart to load the flag. For the floor test, place the
 
 Automatic checks (`./eve stage M07`): firmware.drive_enabled is on; safe test area confirmed; firmware matches; drive confirmed by you (after the test below).
 
-**Your test:** Each drive_test turns all four wheels FORWARD for 1 second and stops by itself. If a wheel turns backward, switch everything off and swap that motor's two wires. During a test: `./eve estop` stops at once; covering a front distance sensor with your hand stops it; putting a finger under a cliff sensor is NOT a test - instead lift the robot so a cliff sensor sees no floor: it stops and latches. Reverse and pivot are refused. Only after that: confirm drive_verified, then try `./eve ctl drive left=100 right=100 seconds=1` on the floor in the closed area.
+**Your test:** Each drive_test turns all four wheels FORWARD for 1 second and stops by itself. If a wheel turns backward, switch everything off and swap that motor's two wires. During a test: `./eve estop` stops at once; covering a front distance sensor with a target stops it; with wheels still lifted, slide the floor target out from under each cliff sensor in turn and observe the stop and latch. Reverse and pivot are refused. Only after that: confirm drive_verified, then try `./eve ctl drive left=100 right=100 seconds=1` on the floor in the closed area.
 
 Then: `./eve stage M07 done`
 
@@ -627,7 +656,7 @@ Needs: M11 done.
 
 Optional local models need a separately installed on-Pi llama-server and model. They are not bundled or required; keep cloud AI off.
 
-Automatic checks (`./eve stage M12`): answers a question.
+Automatic checks (`./eve stage M12`): answers the local identity question.
 
 **Your test:** She answers in the language you used (English, Hindi, Marathi). Unknown questions get an honest "I did not understand" unless the optional local model is running. Cloud AI stays off.
 
@@ -638,6 +667,8 @@ Then: `./eve stage M12 done`
 ## M13 - Voice: speaking and hearing
 
 Needs: M12 done.
+
+Keep the actuator branch off. Before playing speech, complete the amplifier checks in the wiring guide, select the Pi analogue output and set a verified low listening level. Power the separate audio branch.
 
 **PuTTY 2**
 
@@ -660,6 +691,7 @@ Apply the threshold command printed by the microphone tool. Change the capture d
 **PuTTY 2**
 
 ```bash
+cd "$HOME/eve3" || exit 1
 ./eve cfg set voice.capture_enabled true
 ```
 
@@ -706,7 +738,7 @@ Needs: M14 done.
 ./eve ctl reminders
 ```
 
-Automatic checks (`./eve stage M15`): can list reminders.
+Automatic checks (`./eve stage M15`): can read the reminder list.
 
 **Your test:** After one minute she says the reminder aloud once. It stays marked Announced in Home until you choose Done. A reminder set before a restart still fires after it. If audio fails, it stays due.
 
@@ -730,7 +762,7 @@ sleep 5
 
 Phone control on the trusted home network is optional; see optional settings. Keep the default loopback address if you only need the Pi screen and PuTTY.
 
-Automatic checks (`./eve stage M16`): web tools are off unless you chose otherwise.
+Automatic checks (`./eve stage M16`): running web tools setting matches your configuration.
 
 **Your test:** Sleep gives the sleepy face, ends the attended session and turns the camera indicator off if the camera was active. Wake brings her back. If you enabled phone control: it shows live status, the red EMERGENCY STOP works, and a wrong token shows no data. Leave network.host at 127.0.0.1 if you do not need phone control.
 
@@ -765,7 +797,7 @@ sudo reboot
 
 Reconnect PuTTY, verify the face and runtime start, then run ./eve stage M17. No motion is permitted until a fresh attended session and clear.
 
-Automatic checks (`./eve stage M17`): everything commissioned; firmware matches; all sensors healthy.
+Automatic checks (`./eve stage M17`): everything commissioned; firmware matches; ToF and IMU polling healthy; all distance and cliff readings valid, level tilt and fresh telemetry.
 
 **Your test:** During the 30 minutes: no under-voltage (`Pi supply flags 0x0`), STOP works by voice, back-pad hold and `./eve estop`; she never drives after the session ends. After the reboot the face and EVE come up by themselves and nothing moves until you start a session and clear.
 
@@ -915,7 +947,7 @@ Use WinSCP or SFTP to copy the entire `firmware/eve_controller` folder to the
 other computer. Copy only the sketch folder, with `eve_controller.ino` and
 `eve_config.h` together. Disconnect the Mega from the Pi, then plug it into the
 other computer with the USB data cable. In Arduino IDE, install Arduino AVR
-Boards 1.8.6, select Arduino Mega or Mega 2560 with the ATmega2560 processor,
+Boards 1.8.8, select Arduino Mega or Mega 2560 with the ATmega2560 processor,
 select the Mega's actual port, and verify and upload the sketch.
 
 Disconnect the USB cable from the other computer and reconnect it to the Pi.
@@ -1160,9 +1192,7 @@ python3 tools/gen_header.py
 Target AVR compilation (no device upload):
 
 ```bash
-arduino-cli core update-index
-arduino-cli core install arduino:avr
-arduino-cli compile --fqbn arduino:avr:mega firmware/eve_controller
+PATH="$PWD/.venv/bin:$PATH" python3 tools/compile_firmware.py
 ```
 
 CI repeats the host verification and separately compiles the sketch for Mega. Host firmware tests may

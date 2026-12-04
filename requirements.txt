@@ -1,6 +1,7 @@
-# Only hardware drivers. Everything else is the Python standard library.
-# Most come from apt (scripts/setup_pi.sh, venv uses --system-site-packages); pip adds the two Adafruit ones.
+# Pi 4 / Bookworm arm64. apt supplies serial and smbus2 via --system-site-packages.
 pyserial>=3.5,<4
 smbus2>=0.4,<1
-adafruit-blinka>=8,<9
-adafruit-circuitpython-vl53l0x>=3,<4
+# Blinka 10 uses the v2 GPIO bindings on Pi 4. Install them in the EVE venv.
+gpiod==2.6.0
+Adafruit-Blinka==10.4.0
+adafruit-circuitpython-vl53l0x==3.6.19

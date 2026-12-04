@@ -1,4 +1,4 @@
-"""M09 - two TTP223 touch pads on the Pi: head (BCM27) and back (BCM22), momentary, active high.
+"""M09 - two TTP233 touch pads on the Pi: head (BCM27) and back (BCM22), momentary, active high.
 Head pat = happy. Back tap = wake / listen. Back hold = STOP."""
 from __future__ import annotations
 

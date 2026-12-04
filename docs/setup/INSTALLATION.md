@@ -48,10 +48,15 @@ stop and stale-link behavior before proceeding to motion.
 **PuTTY 1**
 
 ```bash
-sudo apt-get update && sudo apt-get install -y git
-git clone https://github.com/Slicersword/EVE.git "$HOME/eve3"
-cd "$HOME/eve3" || exit 1
-bash scripts/setup_pi.sh
+(
+  set -e
+  test ! -e "$HOME/eve3" || { echo "An EVE folder already exists. Use Resume an existing robot above."; exit 1; }
+  sudo apt-get update
+  sudo apt-get install -y git
+  git clone https://github.com/Slicersword/EVE.git "$HOME/eve3"
+  cd "$HOME/eve3"
+  bash scripts/setup_pi.sh
+)
 ```
 
 The clone refuses an occupied destination. Choose a fresh folder instead of
@@ -105,11 +110,13 @@ Leave motor power off. Identify the actual device; genuine Mega boards may use
 
 ```bash
 ls -l /dev/serial/by-id/ /dev/ttyUSB* /dev/ttyACM* 2>/dev/null || true
-arduino-cli board list
+.venv/bin/arduino-cli board list
 ```
 
-If arduino-cli is not in PATH, use `"$HOME/bin/arduino-cli" board list`.
-Set the actual device path, replacing the example:
+Run this from the project folder. On an older checkout, the CLI may be in PATH
+or in `~/bin`. A CH340-based Mega can appear as “Unknown” in the board list.
+Compare the list with USB disconnected and connected while motor power is off.
+Select the path that appears for your Mega, replacing the example:
 
 ```bash
 ./eve cfg set serial.port /dev/ttyUSB0
@@ -129,3 +136,25 @@ The installer targets Pi 4 / arm64 / Bookworm and stops early on another platfor
 Camera/display packages are installed for the complete reference build even if
 those features will be enabled at a later stage. Package installation requires
 internet; host tests and the generated documentation work without hardware.
+
+### Packages used on the reference Pi
+
+| Part of the build | Installed by | How to check it |
+|---|---|---|
+| Pi OS Bookworm desktop, Python 3.11, Picamera2, OpenCV, GPIO Zero, ALSA, eSpeak NG and Chromium | Pi OS package manager at M00. Camera and desktop packages follow the installed Pi OS release. | After reconnecting PuTTY, M00 imports the drivers. M01 checks the actual display, M10 the camera, and M13 both audio directions. |
+| Mega USB serial and MPU6050 | Bookworm's pyserial and smbus2 packages | At M02 unplug/reconnect the Mega and check its firmware ID. At M04 tip the supported chassis and observe the tilt reading. |
+| Three GY-530 modules | EVE's Python environment installs Blinka 10.4.0, gpiod 2.6.0 and VL53L0X 3.6.19. Blinka uses the v2 GPIO interface on Pi 4. | At M04 the isolation scan identifies each module. The running robot must then report three independent distances. |
+| Mega firmware | Arduino CLI 1.6.0 in the EVE environment, Arduino AVR Boards 1.8.8 | M02 compiles and uploads from the Pi over USB and checks the running firmware. |
+| Local speech recognition | M13 builds whisper.cpp v1.9.6 and verifies the SHA-256 of the multilingual tiny model. | Speak a short phrase in each language and check recognition and response time in your room. |
+
+Use the M00 installer to repair a partial installation in a known V3 checkout.
+Keep EVE stopped and actuator power off. Reconnect PuTTY before the M00 driver
+check. On an existing robot, keep your private settings and recorded stages.
+An interrupted M13 model download can be retried with the same M13 command.
+
+[Arduino CLI releases](https://github.com/arduino/arduino-cli/releases) ·
+[Arduino AVR Boards](https://github.com/arduino/ArduinoCore-avr/releases) ·
+[Blinka Pi backend requirements](https://github.com/adafruit/Adafruit_Blinka/blob/10.4.0/src/adafruit_blinka/platform_dependencies.json) ·
+[VL53L0X driver](https://pypi.org/project/adafruit-circuitpython-vl53l0x/) ·
+[whisper.cpp releases](https://github.com/ggml-org/whisper.cpp/releases) ·
+[model checksum](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-tiny.bin).
