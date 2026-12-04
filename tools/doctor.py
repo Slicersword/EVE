@@ -34,7 +34,7 @@ def main():
                        ("arecord", "M13 microphone"), ("g++", "tests")):
         check(f"program {tool} ({need})", shutil.which(tool), "bash scripts/setup_pi.sh")
     check("program chromium (M01 face)", shutil.which("chromium") or shutil.which("chromium-browser"), "bash scripts/setup_pi.sh")
-    check("program arduino-cli (M02)", shutil.which("arduino-cli") or os.path.exists(os.path.expanduser("~/bin/arduino-cli")),
+    check("program arduino-cli (M02)", os.access(ROOT / ".venv/bin/arduino-cli", os.X_OK) or shutil.which("arduino-cli") or os.access(os.path.expanduser("~/bin/arduino-cli"), os.X_OK),
           "bash scripts/setup_pi.sh")
     check("I2C switched on (/dev/i2c-1)", os.path.exists("/dev/i2c-1"), "sudo raspi-config nonint do_i2c 0 && sudo reboot")
     ports = glob.glob("/dev/serial/by-id/*") + glob.glob("/dev/ttyUSB*") + glob.glob("/dev/ttyACM*")

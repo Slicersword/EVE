@@ -159,6 +159,10 @@ class FlashScriptRegressionTests(unittest.TestCase):
             result = subprocess.run(['bash', 'scripts/flash_mega.sh', '--yes'], cwd=root, env=env,
                                     text=True, capture_output=True, timeout=20)
             self.assertIn(f'-p {port}', log.read_text())
+            compile_args, upload_args = (line.split() for line in log.read_text().splitlines())
+            output_dir = compile_args[compile_args.index('--output-dir') + 1]
+            self.assertEqual(upload_args[upload_args.index('--input-dir') + 1], output_dir)
+            self.assertFalse(Path(output_dir).exists())
             self.assertEqual(result.returncode, upload_result, result.stdout + result.stderr)
             self.assertEqual((root / 'data/eve_config.last_flashed.h').is_file(), upload_result == 0)
 

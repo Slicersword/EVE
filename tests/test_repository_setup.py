@@ -40,6 +40,23 @@ class StageAcceptanceTests(unittest.TestCase):
             with self.subTest(flags=flags), patch('eve3.power.read_throttled', return_value=flags):
                 self.assertEqual(stage.healthy_supply(self.cfg), expected)
 
+    def test_distance_and_cliff_checks_need_three_usable_channels(self):
+        for values, expected in (([30, 200, 1000], True), ([], False), ([200, 200], False),
+                                 ([100, 200, 8190], False), ([100, None, 100], False)):
+            with self.subTest(values=values), patch.object(stage, 'st', return_value={'sensors': {'distance_mm': values}}):
+                self.assertEqual(stage.distance_ready(self.cfg), expected)
+        for values, expected in (([False] * 3, True), ([], False), ([0] * 3, False), ([False, True, False], False)):
+            sensors = {'cliff_calibrated': True, 'cliff_unsafe': values}
+            with self.subTest(values=values), patch.object(stage, 'st', return_value={'sensors': sensors}):
+                self.assertEqual(stage.cliff_ready(self.cfg), expected)
+
+    def test_companion_checks_observe_the_runtime_reply(self):
+        for check, message in ((stage.answers_identity, {'reply': 'I am EVE.'}), (stage.lists_reminders, [])):
+            with patch.object(stage, 'command', return_value={'ok': True, 'message': message}):
+                self.assertTrue(check(self.cfg))
+            with patch.object(stage, 'command', return_value={'ok': False, 'message': 'unavailable'}):
+                self.assertFalse(check(self.cfg))
+
     def test_generated_guide_has_no_window_labels_inside_shell_blocks(self):
         inside = False
         for line in stage.guide().splitlines():

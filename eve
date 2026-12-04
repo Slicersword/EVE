@@ -8,7 +8,7 @@ word="${1:-help}"; shift 2>/dev/null
 case "$word" in
   run)    exec "$PY" -m eve3 "$@" ;;
   sim)    exec "$PY" -m eve3 --sim "$@" ;;
-  face)   setsid nohup bash scripts/face_kiosk.sh >/dev/null 2>&1 & echo "Face started on the Pi screen." ;;
+  face)   exec bash scripts/face_kiosk.sh --background ;;
   stage)  exec "$PY" tools/stage.py "$@" ;;
   status) exec "$PY" tools/evectl.py status "$@" ;;
   estop)  exec "$PY" tools/evectl.py estop ;;

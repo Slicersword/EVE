@@ -17,8 +17,8 @@ jobs:
       matrix:
         python: ['3.11', '3.12']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests -t . -v
@@ -33,25 +33,46 @@ jobs:
     name: Mega 2560 target compilation
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - uses: arduino/setup-arduino-cli@v2
         with:
-          version: '1.3.1'
+          version: '1.6.0'
       - run: arduino-cli core update-index
-      - run: arduino-cli core install arduino:avr@1.8.6
+      - run: arduino-cli core install arduino:avr@1.8.8
       - run: python tools/compile_firmware.py
+  arm64:
+    name: ARM64 Python drivers and offline speech
+    runs-on: ubuntu-24.04-arm
+    container: debian:bookworm
+    steps:
+      - name: Install Bookworm build tools
+        run: |
+          apt-get update
+          apt-get install -y ca-certificates git curl build-essential cmake python3-venv python3-dev python3-smbus2 python3-serial
+      - uses: actions/checkout@v7
+      - name: Resolve Pi Python dependencies on Bookworm arm64
+        run: |
+          python3 -m venv --system-site-packages .venv
+          .venv/bin/pip install -r requirements.txt
+          .venv/bin/pip check
+          .venv/bin/python -c 'import serial, smbus2, gpiod, importlib.util as u; assert all(u.find_spec(name) for name in ("board", "busio", "digitalio", "adafruit_vl53l0x"))'
+      - name: Recognize the upstream public sample with EVE's speech stack
+        run: |
+          bash scripts/install_voice.sh
+          third_party/whisper.cpp/build/bin/whisper-cli -m models/ggml-tiny.bin -f third_party/whisper.cpp/samples/jfk.wav -l en -nt -np -t 3 > transcript.txt
+          grep -iq country transcript.txt
   docs:
     name: Build and validate website
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - run: node tools/build_docs.mjs
@@ -64,7 +85,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y device-tree-compiler
           dtc -@ -I dts -O dtb -o /tmp/eve-inmp441.dtbo config/eve-inmp441-overlay.dts
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: eve-documentation-offline
           path: dist/
@@ -73,8 +94,8 @@ jobs:
     name: Validate GitHub Pages rendering
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - name: Render the same Jekyll source used by GitHub Pages
@@ -83,17 +104,17 @@ jobs:
           source: .
           destination: ./_site
       - run: python tools/check_site.py _site --base-path /EVE/ --search-file search-data.js
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: eve-github-pages-rendered
           path: _site/
   deploy-github-pages:
     name: Publish GitHub Pages
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [host, avr, docs, github-pages]
+    needs: [host, avr, arm64, docs, github-pages]
     runs-on: ubuntu-24.04
     concurrency:
       group: pages
@@ -108,4 +129,4 @@ jobs:
     steps:
       - name: Deploy the validated GitHub Pages artifact
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

@@ -330,7 +330,9 @@ the same slot must not drive the shared data line together.
 | L/R | GND, left slot | 3.3 V, right slot |
 | CHIPEN, if exposed | 3.3 V to enable | 3.3 V to enable |
 
-BCM21 / physical 40 is Pi audio **output** and is not the microphone data input.
+Leave BCM21 / physical 40 unwired. The Pi 4 I2S overlay also claims this output
+as part of its four-pin group. Keep BCM18–21 free of touch, camera LED and XSHUT
+assignments. [Pi 4 I2S pin definition](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm/boot/dts/broadcom/bcm2711-rpi-ds.dtsi).
 Do not power an INMP441 from 5 V. Inspect the breakouts for the manufacturer's
 recommended local decoupling (0.1 µF) and shared SD pull-down (100 kΩ); fit missing
 parts rather than duplicating already-fitted components blindly. Firmware must

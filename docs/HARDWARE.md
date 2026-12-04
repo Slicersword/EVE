@@ -48,7 +48,7 @@ terminal-to-terminal connections, power branches, checks and manufacturer refere
 | Actuator cutoff and branch protection | To measured load | Cuts wheel and stepper positive power independently of Pi software |
 | Separate audio switch/protection | 1 branch | Lets amplifier be isolated while testing/rewiring |
 | Wire/connectors/insulation/distribution | To measured load | Rated current, secure returns and strain relief; no motor current on breadboards |
-| Chassis, wheels, motor/head brackets, standoffs | To selected geometry | No dimensioned CAD/STL supplied; record dimensions and safe travel |
+| Chassis, wheels, motor/head brackets, standoffs | To selected geometry | Compare the archived pan/tilt CAD and body layout drawings with the actual parts. Measure mounting holes, clearances and cable travel before making brackets. [Mechanical archive](https://github.com/Slicersword/EVE/tree/main/archive/mechanical) |
 | 20 A BMS, lithium packs, charger, buck converters | Optional future conversion | Not used by this two-bank guide; no charging circuit or battery monitoring is assumed |
 | INA219 current sensors | Not used | Code/dependency disabled; leave unwired |
 

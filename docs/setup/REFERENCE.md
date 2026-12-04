@@ -142,7 +142,7 @@ Use WinSCP or SFTP to copy the entire `firmware/eve_controller` folder to the
 other computer. Copy only the sketch folder, with `eve_controller.ino` and
 `eve_config.h` together. Disconnect the Mega from the Pi, then plug it into the
 other computer with the USB data cable. In Arduino IDE, install Arduino AVR
-Boards 1.8.6, select Arduino Mega or Mega 2560 with the ATmega2560 processor,
+Boards 1.8.8, select Arduino Mega or Mega 2560 with the ATmega2560 processor,
 select the Mega's actual port, and verify and upload the sketch.
 
 Disconnect the USB cable from the other computer and reconnect it to the Pi.
@@ -387,9 +387,7 @@ python3 tools/gen_header.py
 Target AVR compilation (no device upload):
 
 ```bash
-arduino-cli core update-index
-arduino-cli core install arduino:avr
-arduino-cli compile --fqbn arduino:avr:mega firmware/eve_controller
+PATH="$PWD/.venv/bin:$PATH" python3 tools/compile_firmware.py
 ```
 
 CI repeats the host verification and separately compiles the sketch for Mega. Host firmware tests may

@@ -13,24 +13,24 @@ chmod +x eve scripts/*.sh tools/*.py 2>/dev/null || true
 python3 tools/check_clone.py
 sudo apt-get update
 sudo apt-get install -y python3-venv python3-dev python3-smbus2 python3-serial python3-gpiozero python3-lgpio python3-libgpiod \
-  python3-picamera2 python3-opencv opencv-data i2c-tools raspi-utils espeak-ng alsa-utils device-tree-compiler g++ git cmake curl
+  python3-picamera2 python3-opencv opencv-data i2c-tools raspi-utils espeak-ng alsa-utils pulseaudio-utils device-tree-compiler build-essential git cmake curl
 sudo apt-get install -y chromium || sudo apt-get install -y chromium-browser
 sudo raspi-config nonint do_i2c 0
 python3 -m venv --system-site-packages .venv
 .venv/bin/pip install --upgrade pip
 .venv/bin/pip install -r requirements.txt
 sudo usermod -aG i2c,dialout,gpio,video,audio "$USER"
-if ! command -v arduino-cli >/dev/null && [ ! -x "$HOME/bin/arduino-cli" ]; then
-  mkdir -p "$HOME/bin"
-  installer=$(mktemp)
-  trap 'rm -f "$installer"' EXIT
-  curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/v1.3.1/install.sh -o "$installer"
-  BINDIR="$HOME/bin" sh "$installer" 1.3.1
+ACLI=.venv/bin/arduino-cli
+if ! "$ACLI" version 2>/dev/null | grep -Eq 'Version: 1\.6\.0([[:space:]]|$)'; then
+  cli_dir=$(mktemp -d)
+  trap 'rm -rf "$cli_dir"' EXIT
+  curl -fL --retry 3 https://github.com/arduino/arduino-cli/releases/download/v1.6.0/arduino-cli_1.6.0_Linux_ARM64.tar.gz -o "$cli_dir/cli.tar.gz"
+  (cd "$cli_dir" && echo '2ed4e1436bb3be1265966af8eba95dd25e28f3a9f92d0a58d371ed14dbaf550f  cli.tar.gz' | sha256sum -c - && tar -xzf cli.tar.gz arduino-cli)
+  install -m 755 "$cli_dir/arduino-cli" "$ACLI"
 fi
-ACLI="$(command -v arduino-cli || echo "$HOME/bin/arduino-cli")"
 "$ACLI" core update-index
-"$ACLI" core install arduino:avr@1.8.6
+"$ACLI" core install arduino:avr@1.8.8
 mkdir -p data && chmod 700 data
-.venv/bin/python tools/doctor.py
+.venv/bin/python tools/doctor.py </dev/null
 echo
 echo "Setup finished. Close PuTTY and log in again once (new groups), then:  cd ~/eve3 && ./eve stage M00"

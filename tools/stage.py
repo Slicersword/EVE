@@ -8,7 +8,9 @@
 
 A PASS from this tool is a software check. Only your own test on the robot closes a stage."""
 import json, math, shutil, subprocess, sys, time
-from _common import ROOT, config, eve_running, status
+from pathlib import Path
+from _common import ROOT, command, config, eve_running, status
+from eve3.sensors import valid_tof_mm
 from setup_steps import SETUP_STEPS
 
 STORE = ROOT / "data" / "stages.json"
@@ -38,8 +40,35 @@ def level_tilt(cfg):
 
 def fresh_sensors(cfg):
     sensors = st()["sensors"]
-    return all(finite_number(sensors[k]) and 0 <= sensors[k] < 0.5
+    max_age = cfg["safety"]["sensor_timeout_ms"] / 1000
+    return all(finite_number(sensors[k]) and 0 <= sensors[k] < max_age
                for k in ("tof_age_s", "imu_age_s", "mega_age_s"))
+
+
+def distance_ready(cfg):
+    distances = st()["sensors"]["distance_mm"]
+    return len(distances) == 3 and all(valid_tof_mm(v, *cfg["sensors"]["tof_range_mm"]) for v in distances)
+
+
+def cliff_ready(cfg):
+    sensors = st()["sensors"]
+    channels = sensors["cliff_unsafe"]
+    return sensors["cliff_calibrated"] is True and len(channels) == 3 and all(v is False for v in channels)
+
+
+def answers_identity(cfg):
+    answer = command("chat", {"text": "who are you"})
+    return answer["ok"] is True and cfg["robot"]["name"].casefold() in answer["message"]["reply"].casefold()
+
+
+def lists_reminders(cfg):
+    answer = command("reminders")
+    return answer["ok"] is True and isinstance(answer["message"], list)
+
+
+def pi_drivers(cfg):
+    imports = "import serial, smbus2, board, busio, digitalio, adafruit_vl53l0x, gpiozero, picamera2, cv2"
+    return subprocess.run([sys.executable, "-c", imports], stdin=subprocess.DEVNULL).returncode == 0
 
 
 def healthy_supply(cfg):
@@ -56,7 +85,8 @@ def c_tests(cfg):
 STAGES = {
  "M00": dict(title="Foundation: fresh install and self-tests", needs=[], run=False, checks=[
         ("config loads and is valid", lambda c: True, "fix or delete config/local.json"),
-        ("virtual environment exists", lambda c: (ROOT / ".venv").exists(), "bash scripts/setup_pi.sh"),
+        ("using this installation's virtual environment", lambda c: (ROOT / ".venv").resolve() == Path(sys.prefix).resolve(), "run bash scripts/setup_pi.sh and use ./eve"),
+        ("Pi drivers import in the EVE environment", pi_drivers, "rerun bash scripts/setup_pi.sh, reconnect PuTTY and retry"),
         ("all software self-tests pass (takes ~30 s)", c_tests, "./eve test   and send me the output"),
     ], steps=SETUP_STEPS['M00'], test="Bank B (motor power) stays OFF for M00-M02. `./eve doctor` shows PASS for config, venv and Python. "
             "The source is in a fresh folder; no hardware commissioning flags have been set."),
@@ -88,12 +118,13 @@ STAGES = {
          "Idle voltage alone is not a current test. If load/current verification is unavailable, leave motor_current_verified "
          "false and stop. Only then confirm the three flags. After restart `session_start` answers OK."),
  "M04": dict(title="Sensors: 3 distance + tilt + 3 cliff", needs=["M03"], run=True, checks=[
-        ("distance sensors all give numbers", lambda c: all(v is not None for v in st()["sensors"]["distance_mm"]), "stop EVE, run ./eve i2c and follow its advice"),
+        ("all three distance readings are in range", distance_ready, "stop EVE, run ./eve i2c and follow its advice"),
         ("tilt sensor gives a number", lambda c: st()["sensors"]["tilt_deg"] is not None, "stop EVE, run ./eve i2c"),
         ("robot standing level (tilt under 10 degrees)", level_tilt, "if it shows ~180 the board is upside down: ./eve cfg set sensors.imu_inverted true"),
         ("sensor data is fresh", fresh_sensors, "./eve status"),
         ("cliff sensors calibrated", lambda c: c["sensors"]["cliff_calibration"]["calibrated"], "./eve cliff floor ; ./eve cliff edge ; ./eve cliff apply ; then ./eve flash"),
-        ("no cliff seen while standing on the floor", lambda c: not any(st()["sensors"]["cliff_unsafe"]), "repeat the cliff calibration"),
+        ("three live cliff channels report safe floor", cliff_ready, "restore floor targets, check the Mega link and repeat the cliff calibration"),
+        ("Mega online with the calibrated firmware", lambda c: st()["mega"]["online"] and st()["mega"]["firmware_ok"], "keep Bank B off, stop EVE, then ./eve flash and restart"),
     ], steps=SETUP_STEPS['M04'],
     test="`./eve status`: Distance shows three numbers 30-1000 that change when you move your hand in front of each "
          "sensor (order: front-left, front-right, rear). Tilt is near 0 on the floor and rises when you tip the robot. "
@@ -104,9 +135,11 @@ STAGES = {
     ], steps=SETUP_STEPS['M05'],
     test="`Wheels:` stays blocked (nothing is commissioned to move yet) - that is correct. Watch the line `Sensors say:`. "
          "It must read `all clear` when the robot stands free on the floor, and change within half a second to: "
-         "(a) `obstacle` with a hand 10 cm in front; (b) `cliff` when a corner is lifted over an edge (Mega latched=True); "
+         "(a) `obstacle` with a target 10 cm in front of each front sensor in turn; test the rear separately within range and confirm its reading changes. "
+         "(b) `cliff` when you slide a floor target away from each cliff module with the chassis secured (Mega latched=True); "
          "(c) `tilt` when tipped past ~30 degrees; (d) `...stale or missing` when the Mega USB is pulled (and Mega OFFLINE). "
-         "(e) `./eve estop` shows LATCHED: emergency stop. After each, `./eve ctl clear` succeeds only when the cause is gone."),
+         "(e) `./eve estop` shows LATCHED: emergency stop. Restore safe readings, then clear the latch. "
+         "A successful clear acknowledges the latch. A remaining front obstacle still blocks driving."),
  "M06": dict(title="Cooling (physical check)", needs=["M05"], run=False, checks=[
         ("Pi temperature below 75 C", lambda c: float(subprocess.run(["vcgencmd", "measure_temp"], capture_output=True, text=True).stdout.split("=")[1].split("'")[0]) < 75, "check the Pi fan"),
     ], steps=SETUP_STEPS['M06'],
@@ -120,7 +153,7 @@ STAGES = {
     ], steps=SETUP_STEPS['M07'],
     test="Each drive_test turns all four wheels FORWARD for 1 second and stops by itself. If a wheel turns backward, switch "
          "everything off and swap that motor's two wires. During a test: `./eve estop` stops at once; covering a front "
-         "distance sensor with your hand stops it; putting a finger under a cliff sensor is NOT a test - instead lift the robot so a cliff sensor sees no floor: it stops and latches. Reverse and pivot are refused. Only after that: "
+         "distance sensor with a target stops it; with wheels still lifted, slide the floor target out from under each cliff sensor in turn and observe the stop and latch. Reverse and pivot are refused. Only after that: "
          "confirm drive_verified, then try `./eve ctl drive left=100 right=100 seconds=1` on the floor in the closed area."),
  "M08": dict(title="Head pan / tilt", needs=["M07"], run=True, checks=[
         ("firmware.head_enabled is on", lambda c: c["firmware"]["head_enabled"], "./eve cfg set firmware.head_enabled true ; stop EVE ; ./eve flash"),
@@ -150,7 +183,7 @@ STAGES = {
     ], steps=SETUP_STEPS['M11'],
     test="She repeats the test note back after a restart. Record that note's ID, remove it, and verify just that ID is gone."),
  "M12": dict(title="Brain: offline answers (+ optional on-Pi model)", needs=["M11"], run=True, checks=[
-        ("answers a question", lambda c: True, ""),
+        ("answers the local identity question", answers_identity, "try ./eve ctl chat 'who are you' and inspect the reply"),
     ], steps=SETUP_STEPS['M12'],
     test="She answers in the language you used (English, Hindi, Marathi). Unknown questions get an honest \"I did not "
          "understand\" unless the optional local model is running. Cloud AI stays off."),
@@ -170,12 +203,12 @@ STAGES = {
          "silent between 22:00 and 07:00). A hand closer than 30 cm gives a surprised face. After 15 quiet minutes the "
          "face goes sleepy; a touch or her name wakes her."),
  "M15": dict(title="Reminders", needs=["M14"], run=True, checks=[
-        ("can list reminders", lambda c: True, ""),
+        ("can read the reminder list", lists_reminders, "try ./eve ctl reminders and check that memory is enabled"),
     ], steps=SETUP_STEPS['M15'],
     test="After one minute she says the reminder aloud once. It stays marked Announced in Home until you choose Done. "
          "A reminder set before a restart still fires after it. If audio fails, it stays due."),
  "M16": dict(title="Extras: sleep, phone control page", needs=["M15"], run=True, checks=[
-        ("web tools are off unless you chose otherwise", lambda c: True, ""),
+        ("running web tools setting matches your configuration", lambda c: st()["features"]["web_tools"] is c["integrations"]["web_tools_enabled"], "restart EVE to load your settings"),
     ], steps=SETUP_STEPS['M16'],
     test="Sleep gives the sleepy face, ends the attended session and turns the camera indicator off if the camera was active. "
          "Wake brings her back. If you enabled phone control: it shows live status, "
@@ -184,7 +217,8 @@ STAGES = {
  "M17": dict(title="Whole robot + start at boot", needs=["M16"], run=True, checks=[
         ("everything commissioned", lambda c: all(c["commissioning"].values()), "finish the earlier stages"),
         ("firmware matches", lambda c: st()["mega"]["firmware_ok"], "stop EVE ; ./eve flash"),
-        ("all sensors healthy", lambda c: all(d["ok"] for d in st()["sensors"]["devices"].values()), "./eve status"),
+        ("ToF and IMU polling healthy", lambda c: all(st()["sensors"]["devices"][name]["ok"] is True for name in ("tof", "imu")), "./eve status"),
+        ("all distance and cliff readings valid, level tilt and fresh telemetry", lambda c: distance_ready(c) and cliff_ready(c) and level_tilt(c) and fresh_sensors(c), "support EVE level with safe floor targets, then inspect ./eve status"),
     ], steps=SETUP_STEPS['M17'],
     test="During the 30 minutes: no under-voltage (`Pi supply flags 0x0`), STOP works by voice, back-pad hold and "
          "`./eve estop`; she never drives after the session ends. After the reboot the face and EVE come up by themselves "

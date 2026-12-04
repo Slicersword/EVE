@@ -139,7 +139,10 @@ SETUP_STEPS = {'M00': [('you',
          ('you',
           'Optional local models need a separately installed on-Pi llama-server and model. They are not '
           'bundled or required; keep cloud AI off.')],
- 'M13': [('PuTTY 2',
+ 'M13': [('you',
+          'Keep the actuator branch off. Before playing speech, complete the amplifier checks in the wiring guide, '
+          'select the Pi analogue output and set a verified low listening level. Power the separate audio branch.'),
+         ('PuTTY 2',
           './eve ctl say "Hello, I am EVE"\n'
           './eve ctl say "नमस्ते" lang=hi\n'
           './eve ctl say "नमस्कार" lang=mr'),
@@ -153,7 +156,7 @@ SETUP_STEPS = {'M00': [('you',
          ('you',
           'Apply the threshold command printed by the microphone tool. Change the capture device if the '
           'default is wrong; see optional settings.'),
-         ('PuTTY 2', './eve cfg set voice.capture_enabled true'),
+         ('PuTTY 2', 'cd "$HOME/eve3" || exit 1\n./eve cfg set voice.capture_enabled true'),
          ('PuTTY 1', './eve run')],
  'M14': [('PuTTY 2', 'watch -n 0.5 ./eve status')],
  'M15': [('PuTTY 2', './eve ctl chat "remind me in 1 minute to drink water"\n./eve ctl reminders')],

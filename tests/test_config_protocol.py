@@ -25,6 +25,8 @@ class ConfigTests(unittest.TestCase):
             config.validate(cfg)
 
     def test_rejects_unsafe_values(self):
+        for pin in (18, 19, 20, 21):
+            self.bad(lambda c: c["touch"].update(head_gpio=pin))
         self.bad(lambda c: c["hardware"].update(ina219_enabled=True))
         self.bad(lambda c: c["commissioning"].update(drive_verified="yes"))
         self.bad(lambda c: c["commissioning"].update(extra=True))
