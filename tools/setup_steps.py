@@ -25,7 +25,8 @@ SETUP_STEPS = {'M00': [('you',
          ('PuTTY 2',
           './eve cfg confirm power_a_verified\n'
           './eve cfg confirm power_b_verified\n'
-          './eve cfg confirm motor_current_verified'),
+          './eve cfg confirm motor_current_verified\n'
+          './eve cfg confirm actuator_cutoff_verified'),
          ('you', 'Stop EVE with Ctrl+C in PuTTY 1, then restart to load your confirmations.'),
          ('PuTTY 1', './eve run'),
          ('PuTTY 2', './eve ctl session_start minutes=1\n./eve status')],
@@ -48,7 +49,10 @@ SETUP_STEPS = {'M00': [('you',
          ('PuTTY 2', './eve cliff edge\n./eve cliff apply'),
          ('you',
           'Stop EVE with Ctrl+C in PuTTY 1. Keep Bank B off; reflash the changed cliff calibration.'),
-         ('PuTTY 1', './eve flash && ./eve run')],
+         ('PuTTY 1', './eve flash && ./eve run'),
+         ('you', 'With motor power disconnected, complete the open-signal test for each cliff input in Wiring. '
+                 'Reconnect all signals before continuing.'),
+         ('PuTTY 2', './eve cfg confirm cliff_disconnect_verified')],
  'M05': [('PuTTY 2',
           './eve ctl session_start minutes=5\n./eve ctl clear\n./eve status\nwatch -n 0.5 ./eve status'),
          ('you',

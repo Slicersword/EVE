@@ -2,7 +2,9 @@
 
 Use this optional notebook to track your own build, one task at a time. Nothing starts
 complete. Choose **Start tracking on this device**, open each instruction, do the check,
-then tick the box. Expand **Notes and measurements** to record model labels, measured
+then tick the box. If this browser has an older EVE notebook, export it first if
+you want to keep it, then choose **Start a fresh build**. Expand **Notes and
+measurements** to record model labels, measured
 values, test results or a question to resolve.
 
 <div id="build-progress"><p>Loading the optional build notebook…</p><noscript><p>Enable JavaScript for the interactive notebook. You can also print the build guide and record results by hand.</p></noscript></div>
@@ -16,7 +18,7 @@ values, test results or a question to resolve.
   to the offline copy. Keep the file with your private build records.
 - On another device, open this page and choose **Import backup**. A valid backup replaces
   the current notebook after confirmation. Import does not merge two notebooks.
-- **Pause tracking** locks editing and keeps your data. **Reset progress** clears this
+- **Pause tracking** locks editing and keeps your data. **Start a fresh build** clears this
   notebook after confirmation. Import an earlier export to recover an accidental reset.
 - Private browsing or blocked browser storage can prevent persistence. The page displays
   a session-only notice; export before closing it. Local HTML files may use a different

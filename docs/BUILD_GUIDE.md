@@ -15,8 +15,8 @@ have different pin order, pull-ups and input voltages.
 
 The reference uses Pi 4 + Mega, two TB6612-compatible drivers, two 5 V unipolar
 geared steppers with ULN2003 boards, and two independent regulated 5 V supply domains.
-The listed N20 motors run from the 5 V rail; brackets and bank capacity are verified
-against measured loads. The PAM8610 has a separate regulated 9 V boost branch;
+The 5 V N20 geared wheel motors use Bank B. Both banks are labelled 5 V / 3 A.
+Check brackets against the actual motors and bank capacity against measured loads. The PAM8610 has a separate regulated 9 V boost branch;
 its output must be limited for the 3 W speakers. Two INMP441 microphones use I2S.
 No raw battery pack, charger control or battery monitoring is implemented.
 
@@ -50,7 +50,7 @@ Use two SSH terminals: one runs EVE and the other sends commands. The Pi compile
 and uploads the Mega sketch through USB; a separate Windows upload is unnecessary.
 
 **Continue when:** host tests pass, the face fills the Pi screen, and Mega telemetry
-reports a settings fingerprint that matches the Pi's configuration.
+reports the fingerprint of the current sketch and compiled settings.
 
 ## 5. Measure power and calibrate sensors
 
@@ -90,7 +90,7 @@ check the face and service, and verify that a fresh session/clear is needed for 
 Maintain local calibration and data privately. The update procedure checks the
 new revision and your local settings, saves a backup, fast-forwards Git and
 regenerates the firmware header. Changes to the Mega sketch, pin map, calibration
-or compiled settings require a fresh upload and a matching live settings fingerprint.
+or compiled settings require a fresh upload and a matching live firmware fingerprint.
 
 ## Stage map
 

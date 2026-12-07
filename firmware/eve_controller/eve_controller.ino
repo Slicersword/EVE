@@ -124,7 +124,11 @@ static bool pairArgs(char* payload, const char* name, long loA, long hiA, long l
   return ok;
 }
 static void command(char* payload, uint16_t seq) {
-  if (!strcmp(payload, "HB")) { lastHb = millis(); hbValid = true; tx(seq, "ACK"); return; }
+  if (!strcmp(payload, "HB")) {
+    // A queued heartbeat cannot hide a gap, even if serial is the first work after a stall.
+    if (!latched && !heartbeatOK()) emergencyStop();
+    lastHb = millis(); hbValid = true; tx(seq, "ACK"); return;
+  }
   if (!strcmp(payload, "STOP")) { emergencyStop(); tx(seq, "ACK"); return; }
   if (!strcmp(payload, "HEADSTOP")) { holdHead(); headHomed = false; tx(seq, "ACK"); return; }
   if (!strcmp(payload, "CLEAR")) {
@@ -189,9 +193,7 @@ void setup() {
 }
 
 void loop() {
-#ifdef __AVR__
-  wdt_reset();
-#endif
+  if (!latched && (!heartbeatOK() || !cliffSafe())) emergencyStop();
   uint8_t budget = 64;                       // bounded so a serial flood cannot starve the safety checks
   while (Serial.available() && budget--) {
     char c = Serial.read();
@@ -213,4 +215,7 @@ void loop() {
              headMoving() ? 1 : 0, (outL || outR) ? 1 : 0, latched ? 1 : 0);
     if (haveSeq) tx(lastSeq, t);
   }
+#ifdef __AVR__
+  wdt_reset();
+#endif
 }

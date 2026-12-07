@@ -56,7 +56,7 @@
     } catch (error) { message.textContent = 'Import failed: ' + error.message; }
     finally { file.value = ''; }
   });
-  const reset = button('Reset progress', () => {
+  const reset = button('Start a fresh build', () => {
     if (window.confirm('Clear all build checkmarks and notes in this browser? This cannot be undone without an exported backup.')) {
       book.reset(); refresh(); message.textContent = 'Progress reset. Nothing is marked complete.';
     }

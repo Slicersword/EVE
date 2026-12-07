@@ -2,7 +2,7 @@
 """Cliff sensor calibration (KY-033 x3). EVE must be running in PuTTY 1. Wheels do not move.
 
   python3 tools/calibrate_cliff.py floor    robot standing on the normal floor, all three sensors over floor
-  python3 tools/calibrate_cliff.py edge     all three sensors hanging over a table edge / stair (hold the robot!)
+  python3 tools/calibrate_cliff.py edge     all three removable floor targets withdrawn with the chassis securely supported
   python3 tools/calibrate_cliff.py apply    save the result
 Then:  bash scripts/flash_mega.sh"""
 import json, sys, time
@@ -21,9 +21,10 @@ def main(argv):
             result = calibrate_cliff(samples.get("floor", []), samples.get("edge", []))
         except ValueError as exc:
             sys.exit(f"Cannot calibrate: {exc}")
-        config.save_local(ROOT, {"sensors": {"cliff_calibration": result}})
+        config.save_local(ROOT, {"sensors": {"cliff_calibration": result},
+                                 "commissioning": {"cliff_disconnect_verified": False}})
         print(f"Saved. Edge level per sensor (front-left, rear, front-right): {result['edge_level']}")
-        print("Next: stop EVE (Ctrl+C in PuTTY 1), then run:  ./eve flash")
+        print("Next: with actuator power disconnected, stop EVE, flash the Mega, and repeat the M04 open-signal test.")
         return 0
     rows = []
     print(f"Reading 15 samples for '{argv[0]}' - keep the robot still ...")

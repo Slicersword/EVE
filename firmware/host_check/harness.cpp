@@ -1,5 +1,5 @@
 // Drives the real sketch with scripted time, pins and serial input. Commands on stdin:
-//   ms N | rx PAYLOAD | raw LINE | seq N | in PIN VALUE | dump | tel
+//   ms N | stall N | rx PAYLOAD | raw LINE | seq N | in PIN VALUE | dump | tel
 #include "Arduino.h"
 #include <iostream>
 #include <sstream>
@@ -29,6 +29,7 @@ int main() {
     std::istringstream in(line); std::string cmd; in >> cmd;
     std::string rest; std::getline(in, rest); if (!rest.empty() && rest[0] == ' ') rest.erase(0, 1);
     if (cmd == "ms") run(strtoul(rest.c_str(), nullptr, 10));
+    else if (cmd == "stall") fake_us += 1000 * strtoul(rest.c_str(), nullptr, 10);
     else if (cmd == "seq") nextSeq = (uint16_t)atoi(rest.c_str());
     else if (cmd == "rx") {
       nextSeq++;

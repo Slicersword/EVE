@@ -525,7 +525,7 @@ class RuntimeServerTests(unittest.TestCase):
         self.assertFalse(any(p.startswith(("DRIVE,1", "DRIVE,6", "HEAD", "HOMESET")) for p in self.mega.log))
         s = rt.status()
         self.assertFalse(s["safety"]["drive_permitted"] or s["safety"]["head_permitted"])
-        self.assertEqual(len(s["commissioning"]["missing"]), 6)
+        self.assertCountEqual(s["commissioning"]["missing"], cfg_with()["commissioning"])
 
     def test_full_drive_cycle_and_obstacle_stop(self):
         rt = self.boot()

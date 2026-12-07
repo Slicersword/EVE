@@ -24,7 +24,7 @@ terminal-to-terminal connections, power branches, checks and manufacturer refere
 
 | Part | Required quantity | Role / condition |
 |---|---:|---|
-| N20 geared DC motors, 6 V / 100 RPM | 4 | One motor per H-bridge channel; 5 V rail derates speed/torque; stall current still needed |
+| 5 V N20 geared DC wheel motors | 4 | One motor per H-bridge channel. Identify the exact motor, loaded speed and startup/stall current. |
 | TB6612FNG dual H-bridge boards | 2 | Left pair and right pair; all channels occupied by wheels |
 | 28BYJ-48 5 V steppers | 2 | Pan and tilt; verify connector sequence, head balance and unpowered retention |
 | ULN2003 / ULN2003A stepper boards | 2 | Matching five-pin motor socket and four logic inputs per board |
@@ -43,9 +43,9 @@ terminal-to-terminal connections, power branches, checks and manufacturer refere
 
 | Part | Required quantity / status | Acceptance requirement |
 |---|---|---|
-| Regulated 5 V USB power banks | 2, main build | Bank A Pi/display/logic; Bank B motors/head/boost input; actual per-port current ratings needed |
+| Regulated USB power banks labelled 5 V / 3 A | 2 | Bank A Pi/display/logic; Bank B motors/head/boost input. Verify each selected port and cable under load. |
 | Regulated 5 V-to-9 V boost converter | 1, additional audio part | Documented continuous output, suitable input current and load-tested 9 V; see wiring guide |
-| Actuator cutoff and branch protection | To measured load | Cuts wheel and stepper positive power independently of Pi software |
+| Independent actuator-power cutoff and branch protection | Required before powered motion | Accessible, maintained-off DC disconnect interrupts both wheel and both head feeds. Select protection after verifying the load and cable ratings. |
 | Separate audio switch/protection | 1 branch | Lets amplifier be isolated while testing/rewiring |
 | Wire/connectors/insulation/distribution | To measured load | Rated current, secure returns and strain relief; no motor current on breadboards |
 | Chassis, wheels, motor/head brackets, standoffs | To selected geometry | Compare the archived pan/tilt CAD and body layout drawings with the actual parts. Measure mounting holes, clearances and cable travel before making brackets. [Mechanical archive](https://github.com/Slicersword/EVE/tree/main/archive/mechanical) |

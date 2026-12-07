@@ -83,7 +83,19 @@ Record each bank's printed output rating, port used, cable, measured idle voltag
 loaded voltage, peak/continuous current and auto-off behavior in the private build
 worksheet. Pi 4's usual 5 V / 3 A supply guidance does not include an unlimited display,
 SSD, Mega and accessory budget. A 5 V / 3 A bank may be insufficient for all of these.
-Idle voltage alone does not prove load capacity. M03 stops the build until power is measured.
+Idle voltage alone does not prove load capacity. M03 requires measured power and
+a verified independent cutoff before powered commissioning.
+
+Place a reachable, maintained-off DC disconnect in the protected Bank B positive
+actuator feed upstream of the split to both TB6612 VM and both ULN2003 motor supplies.
+Keep the audio branch separate and the common ground intact. Select the disconnect
+and branch protection using the measured DC startup and sustained load, the
+connector and cable ratings, and the device's DC switching rating. Verify with
+the chassis supported that opening the cutoff removes voltage at all four motor
+feeds while the Pi and Mega stay online. With the cutoff open, restarting either
+controller must leave those feeds unpowered. End the session and verify STOP is
+latched before deliberately restoring actuator power. Keep the actuator feed
+physically disconnected if the cutoff is absent or fails this test.
 
 ## Pi, display and storage
 
@@ -115,11 +127,13 @@ not the Pi's I2C bus and remain unused by these sensors.
 
 ## Wheel drivers and four motors
 
-Use **two TB6612FNG boards**, one per side, with one N20 6 V / 100 RPM motor on each
-channel. Label positions relative to the robot looking forward, not a person facing it.
-The 5 V motor rail runs these 6 V motors below their nominal voltage; actual speed/torque
-will differ from the rating. Measure startup/stall requirements and ensure the modules
-can handle them. A model's size and RPM do not specify its stall current.
+Use **two TB6612FNG boards**, one per side, with one 5 V N20 geared DC motor on
+each channel. Label positions from the robot's forward direction. Check exact
+motor startup/stall requirements against both the breakout's per-channel rating
+and its combined rating with two channels loaded. Use
+[Toshiba's TB6612FNG data sheet](https://toshiba.semicon-storage.com/eu/semiconductor/product/motor-driver-ics/brushed-dc-motor-driver-ics/detail.TB6612FNG.html)
+and the actual breakout documentation. Verify the bank and cable can carry the
+combined startup load. Avoid deliberately stalling motors through the robot's drivers.
 
 | TB6612 signal | Left-side board | Right-side board |
 |---|---|---|
@@ -251,6 +265,19 @@ floor from no floor. If the board has a threshold trimmer, adjust it gently with
 its travel. Use the raw 0/1 readings to verify each channel at the final mounting
 height. [M04](SETUP_GUIDE.md#m04) records the measured no-floor level separately
 for each sensor. Apply that calibration and reflash before continuing.
+
+Each Mega input needs a defined open-signal state matching that channel's measured
+no-floor level. With actuator power physically disconnected and the chassis supported,
+test one channel at a time. Power down before unplugging just its signal lead at
+the sensor end, leaving the Mega-side wiring and any bias in place. Power only
+the Pi/Mega logic, check the disconnected raw value is steady at the no-floor
+level and confirm that EVE refuses clear with a cliff reading. Power down to restore the lead
+before testing the next channel. A floating, unstable or safe-floor reading fails
+the test. Use the exact board schematic and measured polarity to fit a compatible
+Mega-side pull-up for an unsafe-high channel or pull-down for an unsafe-low
+channel. Check that the connected KY-033 can still drive both levels reliably.
+This open-signal test covers a broken signal path. Shorts and stuck outputs still
+require operating the robot only on a level, enclosed floor away from real drops.
 
 Front-left/front-right/rear is **ToF order**. Front-left/rear-centre/front-right is
 **cliff order**. Label the wires to prevent transposing these. Test with a supported

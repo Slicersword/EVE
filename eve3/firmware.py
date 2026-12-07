@@ -1,10 +1,14 @@
-"""M02 - generates firmware/eve_controller/eve_config.h from the config and fingerprints it.
+"""M02 - generates firmware/eve_controller/eve_config.h from the config and fingerprints it together with the sketch.
 
 The Mega reports the fingerprint in its SYNC reply. The Pi computes the same fingerprint from its own
-config, so a stale flash (old calibration, old limits) is detected and motion is refused.
+config, so a stale flash (old sketch, old calibration or old limits) is detected and motion is refused.
 """
 from __future__ import annotations
 import hashlib
+from .config import ROOT
+
+
+SKETCH = ROOT / "firmware" / "eve_controller" / "eve_controller.ino"
 
 
 def _b(v) -> str:
@@ -45,7 +49,10 @@ def header_body(cfg: dict) -> str:
 
 
 def firmware_id(cfg: dict) -> str:
-    return hashlib.sha256(header_body(cfg).encode("ascii")).hexdigest()[:12]
+    digest = hashlib.sha256(header_body(cfg).encode("ascii"))
+    digest.update(b"\0")
+    digest.update(SKETCH.read_text(encoding="utf-8").encode("utf-8"))
+    return digest.hexdigest()[:12]
 
 
 def header_text(cfg: dict) -> str:

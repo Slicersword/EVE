@@ -79,6 +79,15 @@ class FirmwareSim(unittest.TestCase):
         self.assertEqual(self.pwm([l for l in out if l.startswith("D ")][0]), [0, 0, 0, 0])
         self.assertEqual(out[-1], "TX ERR,UNSAFE")                  # stays latched after heartbeat returns
 
+    def test_queued_heartbeat_cannot_hide_an_expired_heartbeat(self):
+        script = ARM + self.hb_drive(3) + "dump\nstall 400\nrx HB\nrx DRIVE,100,100\ndump\n"
+        out = self.run_sim(self.on, script)
+        moving, stopped = [line for line in out if line.startswith("D ")]
+        self.assertTrue(any(self.pwm(moving)))
+        self.assertEqual(out[-2], "TX ERR,UNSAFE")
+        self.assertEqual(self.pwm(stopped), [0, 0, 0, 0])
+        self.assertIn("stby=0,0", stopped)
+
     def test_each_cliff_channel_stops_and_latches(self):
         for pin in (39, 40, 41):
             out = self.run_sim(self.on, ARM + self.hb_drive(4) + f"in {pin} 0\nms 2\ndump\nin {pin} 1\nrx HB\n"
