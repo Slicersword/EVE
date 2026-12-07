@@ -109,14 +109,16 @@ STAGES = {
         ("Bank A confirmed by you", lambda c: flag(c, "power_a_verified"), "./eve cfg confirm power_a_verified"),
         ("Bank B confirmed by you", lambda c: flag(c, "power_b_verified"), "./eve cfg confirm power_b_verified"),
         ("motor current confirmed by you", lambda c: flag(c, "motor_current_verified"), "./eve cfg confirm motor_current_verified"),
+        ("independent actuator cutoff verified by you", lambda c: flag(c, "actuator_cutoff_verified"), "./eve cfg confirm actuator_cutoff_verified"),
     ], steps=SETUP_STEPS['M03'],
     test="1) Bank A alone powers Pi + screen + fan for 10 min with the face running: `vcgencmd get_throttled` stays "
-         "`throttled=0x0`. 2) Bank B: with a multimeter check 5 V polarity at the motor-driver and head-driver power pins, "
-         "that the switch cuts it, and that Bank B GND is joined to Mega/Pi GND. 3) Bank B does not switch itself off with "
-         "all motor boards connected and idle. 4) Independently measure/verify the combined motor, head and boost-converter input/audio "
-         "load against Bank B and driver/wiring ratings using a controlled electrical test with the chassis secured. "
-         "Idle voltage alone is not a current test. If load/current verification is unavailable, leave motor_current_verified "
-         "false and stop. Only then confirm the three flags. After restart `session_start` answers OK."),
+         "`throttled=0x0`. 2) Check polarity and the common ground with the chassis secured. Measure both TB6612 VM "
+         "and both ULN2003 motor supplies. Opening the dedicated cutoff must remove voltage from all four motor feeds "
+         "while the Pi and Mega remain on. Verify the feeds stay off until deliberate reset. 3) Verify Bank B does not "
+         "auto-switch off at idle. 4) Verify actual starting and sustained loads against the port, cable, protection and "
+         "driver ratings with controlled test equipment and the chassis secured. Each bank is labelled 5 V / 3 A "
+         "for this build. The 3 A label and idle voltage do not establish startup capacity. Leave the corresponding "
+         "flags false until the measurements and cutoff test pass. After restart `session_start` answers OK."),
  "M04": dict(title="Sensors: 3 distance + tilt + 3 cliff", needs=["M03"], run=True, checks=[
         ("all three distance readings are in range", distance_ready, "stop EVE, run ./eve i2c and follow its advice"),
         ("tilt sensor gives a number", lambda c: st()["sensors"]["tilt_deg"] is not None, "stop EVE, run ./eve i2c"),
@@ -124,11 +126,15 @@ STAGES = {
         ("sensor data is fresh", fresh_sensors, "./eve status"),
         ("cliff sensors calibrated", lambda c: c["sensors"]["cliff_calibration"]["calibrated"], "./eve cliff floor ; ./eve cliff edge ; ./eve cliff apply ; then ./eve flash"),
         ("three live cliff channels report safe floor", cliff_ready, "restore floor targets, check the Mega link and repeat the cliff calibration"),
+        ("each open cliff signal verified unsafe by you", lambda c: flag(c, "cliff_disconnect_verified"), "./eve cfg confirm cliff_disconnect_verified"),
         ("Mega online with the calibrated firmware", lambda c: st()["mega"]["online"] and st()["mega"]["firmware_ok"], "keep Bank B off, stop EVE, then ./eve flash and restart"),
     ], steps=SETUP_STEPS['M04'],
     test="`./eve status`: Distance shows three numbers 30-1000 that change when you move your hand in front of each "
          "sensor (order: front-left, front-right, rear). Tilt is near 0 on the floor and rises when you tip the robot. "
-         "Each KY-033 raw value flips when you remove its floor target from beneath the supported chassis."),
+         "Each KY-033 raw value flips when you remove its floor target from beneath the supported chassis. "
+         "With actuator power physically disconnected, follow the open-signal test in Wiring for D39, D40 and D41. "
+         "Each disconnected channel must read its calibrated no-floor level and EVE must refuse clear. Restore all three "
+         "signals and confirm the flag only after each passes."),
  "M05": dict(title="Safety: it must refuse when anything is wrong", needs=["M04"], run=True, checks=[
         ("wheels are blocked (nothing is commissioned to move yet)", lambda c: not st()["safety"]["drive_permitted"], "this must be blocked at M05"),
         ("a reason is always given", lambda c: bool(st()["safety"]["drive_block_reason"]), ""),
@@ -146,6 +152,7 @@ STAGES = {
     test="The Pi fan spins whenever the Pi is on. After 15 min with the face running the temperature stays under 70 C. "
          "Any optional charger-side fan follows its separately reviewed supply arrangement. No software controls the fans."),
  "M07": dict(title="Wheels (lifted first)", needs=["M06"], run=True, checks=[
+        ("independent actuator cutoff verified", lambda c: flag(c, "actuator_cutoff_verified"), "complete the physical cutoff test at M03"),
         ("firmware.drive_enabled is on", lambda c: c["firmware"]["drive_enabled"], "./eve cfg set firmware.drive_enabled true ; stop EVE ; ./eve flash"),
         ("safe test area confirmed", lambda c: flag(c, "contained_ground_area"), "./eve cfg confirm contained_ground_area"),
         ("firmware matches", lambda c: st()["mega"]["firmware_ok"], "stop EVE ; ./eve flash"),
@@ -154,7 +161,8 @@ STAGES = {
     test="Each drive_test turns all four wheels FORWARD for 1 second and stops by itself. If a wheel turns backward, switch "
          "everything off and swap that motor's two wires. During a test: `./eve estop` stops at once; covering a front "
          "distance sensor with a target stops it; with wheels still lifted, slide the floor target out from under each cliff sensor in turn and observe the stop and latch. Reverse and pivot are refused. Only after that: "
-         "confirm drive_verified, then try `./eve ctl drive left=100 right=100 seconds=1` on the floor in the closed area."),
+         "confirm drive_verified, then try `./eve ctl drive left=100 right=100 seconds=1` on the floor in the closed area. "
+         "Measure stop time and coasting distance on each intended surface. Use the margin criteria in Testing before routine motion."),
  "M08": dict(title="Head pan / tilt", needs=["M07"], run=True, checks=[
         ("firmware.head_enabled is on", lambda c: c["firmware"]["head_enabled"], "./eve cfg set firmware.head_enabled true ; stop EVE ; ./eve flash"),
         ("firmware matches", lambda c: st()["mega"]["firmware_ok"], "stop EVE ; ./eve flash"),

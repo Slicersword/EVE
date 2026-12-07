@@ -156,6 +156,17 @@ class SafetyTests(unittest.TestCase):
     def test_all_good_passes(self):
         self.assertTrue(self.ok().ok)
 
+    def test_cutoff_and_cliff_disconnect_must_be_verified_even_for_test_motion(self):
+        for flag in ("actuator_cutoff_verified", "cliff_disconnect_verified"):
+            with self.subTest(flag=flag):
+                self.cfg["commissioning"][flag] = False
+                try:
+                    frame = good_frame(self.clock)
+                    self.assertIn(flag, self.gate.drive_verdict(frame, self.link, test=True).reason)
+                    self.assertIn(flag, self.gate.head_verdict(frame, self.link, test=True).reason)
+                finally:
+                    self.cfg["commissioning"][flag] = True
+
     def test_every_missing_or_bad_sensor_value_refuses(self):
         now = self.clock()
         cases = {

@@ -8,8 +8,9 @@ produce refusal, not substituted values. This contract must survive updates and 
 
 ## What permits motion
 
-- Power A, Power B and motor-current confirmations; appropriate drive/head flags.
-- The compiled drive/head enable flag, expected firmware-settings ID and a live Mega link.
+- Verified power, independent actuator cutoff, and the open-signal check for all three cliff inputs.
+- Appropriate drive/head commissioning flags.
+- The compiled drive/head enable flag, expected sketch-and-settings firmware ID and a live Mega link.
 - A fresh attended session, limited to at most 30 minutes; it is not restored after reboot.
 - Fresh valid distance, tilt and cliff readings; cliff calibration; no applicable obstacle/tilt/cliff fault.
 - No Pi or Mega stop latch. Head motion also requires stationary wheels, manual home and appropriate limits.
@@ -33,8 +34,10 @@ Reverse and pivot remain off unless an owner makes a separate explicit configura
 | Session expires | Pi stops renewing motion; a new session is required |
 
 Voice stop is unavailable during standard turn-taking playback and may be delayed by transcription. Touch/software stops
-need functioning electronics. Use the physical Bank B switch to cut actuator power. Software does not
-provide an independent safety-rated circuit or guarantee immediate physical stopping.
+need functioning electronics. Use the dedicated actuator-power cutoff to interrupt the wheel and head feeds.
+Before re-energising those feeds, end the motion session, verify the Mega is latched,
+and restore power deliberately with the chassis secured. A cutoff removes drive
+power. The wheels can still coast and the head must stay mechanically supported.
 
 A clear request requires safe fresh readings, the matching firmware ID and Mega acceptance. An obstacle can still block drive
 after clearing. Clear is never evidence that all commissioning has passed.
@@ -47,7 +50,9 @@ link loss and expiry, and establish head range before ordinary look/tracking com
 
 For a lifted wheel test, keep cliff sensors over a suitable safe floor target at the calibrated distance.
 If wheels and sensors cannot both be arranged safely, stop and improve the support. Do not bridge pins,
-copy fake calibration or disable a gate to make a motor spin.
+copy fake calibration or disable a gate to make a motor spin. A disconnected digital
+cliff input must reach a defined unsafe state. Recalibration clears the open-signal
+confirmation, so repeat the test after every calibration.
 
 Each new build must demonstrate live I2C/sensor behavior. Unit tests, a successful
 flash and a manually recorded stage cannot establish the condition of real wiring.

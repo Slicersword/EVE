@@ -74,8 +74,8 @@ checks and an explicit builder confirmation; it does not repair or simulate hard
 | Checkpoint | Expected observation | Stop when |
 |---|---|---|
 | M00–M02 | Install passes, face fullscreen, telemetry and fingerprint match | Any install, serial or firmware mismatch |
-| M03 | Measured supply/current within selected component ratings; healthy Pi flags | Unknown current, voltage sag, bank trip, hot wiring |
-| M04 | Each ToF responds independently; level tilt near zero; every cliff channel flips | Missing/stale reading, unstable or indistinguishable floor/edge values |
+| M03 | Measured supply/current within component ratings; independent cutoff removes all four motor feeds | Unknown current, voltage sag, bank trip, hot wiring or any actuator feed stays live |
+| M04 | Three ToF channels respond independently; level tilt is near zero; all three cliff channels detect an edge and an open signal | Missing/stale reading, unstable readings or an open signal reports safe |
 | M05 | Obstacle/cliff/tilt/USB loss/estop block and stop | Any unsafe reading accepted or latch clears while unsafe |
 | M07 | Supported wheels turn forward; timeout and every stop path work | Wrong direction, continued motion, sliding support |
 | M08 | Manual home and small jogs stay within observed clearance | Rubbing, cable tension, fallen head, missed/slipped steps |
@@ -92,7 +92,13 @@ Keep a private record of source commit, firmware ID, component models, supply/cu
 measurements, sensor mounting height, floor types, head limits, stopping distance,
 test date and any failures. Do not publish tokens, personal speech or private notes.
 
-Measure actual stopping distance at the chosen PWM on each intended floor. The
-configured obstacle distance is not a promise of a safe physical stopping margin.
-Use a level enclosed test area, away from stairs, people and pets. Re-test after
-changing wheels, mass, supply, sensor placement, wiring, firmware or motor settings.
+Measure time and travelled distance from fault onset to rest at the highest
+approved PWM and representative load on each intended floor. Repeat normal stop,
+front obstacle, physical cutoff and lost Pi–Mega link. Keep a rigid target clear
+of people and allow space for a failed stop. Use the longest observed distance
+plus a margin for distance-reading variation and sensor placement. Measure the
+remaining gap at rest. Lower the approved speed, increase the obstacle stop
+distance within the validated sensor range, or keep motion disabled if the
+margin does not pass. Test only on a level, enclosed floor away from stairs,
+people and pets. Re-test after changing wheels, mass, supply, sensor placement,
+wiring, firmware or motor settings.

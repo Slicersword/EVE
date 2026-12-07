@@ -1,6 +1,10 @@
 ## Before M00: choose an installation route
 
-Use a separate checkout if an older robot installation already exists. Keep the
+For a fresh build, both routes below start at M00 and use a new `~/eve3` with
+empty commissioning and calibration. If that path already exists, stop any old EVE
+service or foreground process, then move its folder to a clearly named backup
+path with actuator power disconnected. Keep the original calibration and data in
+that backup. Use the two installation routes below for the new copy. Keep the
 motor supply off. The installer first runs the clone check with temporary state
 and simulated hardware. It verifies the packaged 90 original WAVs, the web
 routes and authenticated home commands before installing any system packages.

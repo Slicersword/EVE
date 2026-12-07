@@ -14,7 +14,9 @@ from _common import ROOT, config
 WHAT_YOU_CONFIRM = {
     "power_a_verified": "Bank A runs the Pi (and screen/fan if used) and vcgencmd get_throttled stayed 0x0 under load",
     "power_b_verified": "Bank B 5 V polarity, fuse/switch and common ground are checked, and the switch cuts motor power",
-    "motor_current_verified": "I measured motor + head + audio current on Bank B and the bank does not switch off",
+    "motor_current_verified": "I verified the combined Bank B load, including startup current, against the bank and branch ratings",
+    "actuator_cutoff_verified": "I physically opened the dedicated cutoff and verified both wheel and both head motor supplies lost power while Pi and Mega logic stayed on",
+    "cliff_disconnect_verified": "With motor power disconnected, I opened each cliff signal in turn and the Mega reported that channel unsafe every time",
     "contained_ground_area": "The robot is on the floor in a closed area with no stairs/edges, or its wheels are lifted",
     "drive_verified": "All four wheels turned the right way in the lifted test and stopped on STOP, cliff and timeout",
     "head_verified": "The head moved within safe limits in the jog test and nothing rubbed or pulled a cable",

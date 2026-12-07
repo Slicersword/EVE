@@ -9,9 +9,10 @@ No hardware test or completed stage is assumed.
 | Choice | Reference contract | Record before proceeding |
 |---|---|---|
 | Wheel drivers | Two TB6612FNG-compatible dual-channel boards with STBY/AIN/BIN/PWM | Exact manufacturer/module, logic supply, continuous/peak current and cooling |
-| Four DC motors | N20 6 V / 100 RPM, one per channel, operated at 5 V | Exact variant's load/stall current, wheel diameter, mass and resulting speed/torque |
+| Four DC motors | 5 V N20 geared motors, one per channel | Exact motor label or data sheet, startup/stall current, wheel diameter, mass and loaded speed |
 | Two head motors | 28BYJ-48 5 V with matching ULN2003/ULN2003A | Winding/connector order, bracket, load, safe travel, and unpowered retention |
-| Power | Two regulated 5 V USB banks, shared logic ground; separate 9 V boost for audio | Printed per-port ratings, cable drop, actual peak/continuous current, protection and cutoff |
+| Power | Two banks labelled 5 V / 3 A, shared logic ground and separate 9 V boost for audio | Selected USB port, cable drop, peak/continuous current and protection |
+| Physical actuator cutoff | Required before energising the wheel/head motion path | Part and DC ratings, mounting, feeds interrupted, measured voltage after cutoff and deliberate reset behavior |
 | Display | HDMI + USB-touch, target 1024×600 | Model, power input/load and mounting dimensions |
 | Distance boards | Three VL53L0X breakouts with separate XSHUT | Breakout supply range, pull-ups/level shifting and safe XSHUT voltage |
 | Tilt board | MPU6050 on Pi I2C | Module supply/logic ratings, AD0 state, fixed mounting and orientation |
@@ -46,6 +47,7 @@ actual labels and measurements; blank values mean unverified, not zero.
 | Display model and power/data wiring verified from its manual | ____________________ |
 | ToF/IMU breakout supply and SDA/SCL pull-up rail | ____________________ |
 | TCRT digital pin, height, each floor type, floor/edge values | ____________________ |
+| Open-signal result per cliff channel and cutoff test evidence | ____________________ |
 | TTP233 exact suffix, output mode and measured logic level | ____________________ |
 | Mic left/right result, quiet/speech levels, VAD threshold | ____________________ |
 | Amplifier volume/output limit for each speaker | ____________________ |

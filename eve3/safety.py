@@ -3,7 +3,7 @@ All wheel and head commands go through here before they reach the Mega (which ch
 from __future__ import annotations
 import math, threading, time
 from dataclasses import dataclass
-from .config import POWER_FLAGS, missing_flags
+from .config import ACTUATOR_FLAGS, missing_flags
 from .sensors import Frame, valid_tof_mm
 
 
@@ -79,11 +79,11 @@ class SafetyGate:
             return Verdict(True)
 
     def drive_verdict(self, frame, link, test=False) -> Verdict:
-        flags = POWER_FLAGS + ("contained_ground_area",) + (() if test else ("drive_verified",))
+        flags = ACTUATOR_FLAGS + ("contained_ground_area",) + (() if test else ("drive_verified",))
         return self._common(frame, link, flags, "drive_enabled", True)
 
     def head_verdict(self, frame, link, test=False) -> Verdict:
-        verdict = self._common(frame, link, POWER_FLAGS + (() if test else ("head_verified",)), "head_enabled", False)
+        verdict = self._common(frame, link, ACTUATOR_FLAGS + (() if test else ("head_verified",)), "head_enabled", False)
         if verdict.ok and link.telemetry.get("drive_active") is not False:
             return Verdict(False, "wheels are moving")
         return verdict

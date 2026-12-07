@@ -13,7 +13,7 @@ motion-lease rules. The Mega does not directly read the Pi's distance or IMU sen
 | eve3/runtime.py | Composition, control/sensor/behavior threads, command allow-list |
 | eve3/config.py | Defaults + owner overlay, validation, local settings persistence |
 | eve3/protocol.py, mega_link.py | E1 frames, CRC16, sequence/ACK correlation, telemetry |
-| eve3/firmware.py | Header generation and firmware-settings ID |
+| eve3/firmware.py | Header generation and sketch-plus-settings firmware ID |
 | eve3/sensors.py | Three-ToF address assignment, MPU6050 tilt, frame freshness, cliff calibration |
 | eve3/safety.py, power.py | Refusal/latch rules and attended power sessions |
 | eve3/motion.py | Drive duration/renewals; head manual home, jogs and soft limits |

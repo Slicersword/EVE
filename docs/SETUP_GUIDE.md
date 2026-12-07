@@ -15,7 +15,11 @@ Rules: stages in order, never skip. The Bank B actuator branch stays OFF until M
 
 ## Before M00: choose an installation route
 
-Use a separate checkout if an older robot installation already exists. Keep the
+For a fresh build, both routes below start at M00 and use a new `~/eve3` with
+empty commissioning and calibration. If that path already exists, stop any old EVE
+service or foreground process, then move its folder to a clearly named backup
+path with actuator power disconnected. Keep the original calibration and data in
+that backup. Use the two installation routes below for the new copy. Keep the
 motor supply off. The installer first runs the clone check with temporary state
 and simulated hardware. It verifies the packaged 90 original WAVs, the web
 routes and authenticated home commands before installing any system packages.
@@ -274,6 +278,7 @@ Carry out the power and current measurements described in Your test BEFORE confi
 ./eve cfg confirm power_a_verified
 ./eve cfg confirm power_b_verified
 ./eve cfg confirm motor_current_verified
+./eve cfg confirm actuator_cutoff_verified
 ```
 
 Stop EVE with Ctrl+C in PuTTY 1, then restart to load your confirmations.
@@ -291,9 +296,9 @@ Stop EVE with Ctrl+C in PuTTY 1, then restart to load your confirmations.
 ./eve status
 ```
 
-Automatic checks (`./eve stage M03`): Pi supply flags readable and zero; Bank A confirmed by you; Bank B confirmed by you; motor current confirmed by you.
+Automatic checks (`./eve stage M03`): Pi supply flags readable and zero; Bank A confirmed by you; Bank B confirmed by you; motor current confirmed by you; independent actuator cutoff verified by you.
 
-**Your test:** 1) Bank A alone powers Pi + screen + fan for 10 min with the face running: `vcgencmd get_throttled` stays `throttled=0x0`. 2) Bank B: with a multimeter check 5 V polarity at the motor-driver and head-driver power pins, that the switch cuts it, and that Bank B GND is joined to Mega/Pi GND. 3) Bank B does not switch itself off with all motor boards connected and idle. 4) Independently measure/verify the combined motor, head and boost-converter input/audio load against Bank B and driver/wiring ratings using a controlled electrical test with the chassis secured. Idle voltage alone is not a current test. If load/current verification is unavailable, leave motor_current_verified false and stop. Only then confirm the three flags. After restart `session_start` answers OK.
+**Your test:** 1) Bank A alone powers Pi + screen + fan for 10 min with the face running: `vcgencmd get_throttled` stays `throttled=0x0`. 2) Check polarity and the common ground with the chassis secured. Measure both TB6612 VM and both ULN2003 motor supplies. Opening the dedicated cutoff must remove voltage from all four motor feeds while the Pi and Mega remain on. Verify the feeds stay off until deliberate reset. 3) Verify Bank B does not auto-switch off at idle. 4) Verify actual starting and sustained loads against the port, cable, protection and driver ratings with controlled test equipment and the chassis secured. Each bank is labelled 5 V / 3 A for this build. The 3 A label and idle voltage do not establish startup capacity. Leave the corresponding flags false until the measurements and cutoff test pass. After restart `session_start` answers OK.
 
 Then: `./eve stage M03 done`
 
@@ -350,9 +355,17 @@ Stop EVE with Ctrl+C in PuTTY 1. Keep Bank B off; reflash the changed cliff cali
 ./eve flash && ./eve run
 ```
 
-Automatic checks (`./eve stage M04`): all three distance readings are in range; tilt sensor gives a number; robot standing level (tilt under 10 degrees); sensor data is fresh; cliff sensors calibrated; three live cliff channels report safe floor; Mega online with the calibrated firmware.
+With motor power disconnected, complete the open-signal test for each cliff input in Wiring. Reconnect all signals before continuing.
 
-**Your test:** `./eve status`: Distance shows three numbers 30-1000 that change when you move your hand in front of each sensor (order: front-left, front-right, rear). Tilt is near 0 on the floor and rises when you tip the robot. Each KY-033 raw value flips when you remove its floor target from beneath the supported chassis.
+**PuTTY 2**
+
+```bash
+./eve cfg confirm cliff_disconnect_verified
+```
+
+Automatic checks (`./eve stage M04`): all three distance readings are in range; tilt sensor gives a number; robot standing level (tilt under 10 degrees); sensor data is fresh; cliff sensors calibrated; three live cliff channels report safe floor; each open cliff signal verified unsafe by you; Mega online with the calibrated firmware.
+
+**Your test:** `./eve status`: Distance shows three numbers 30-1000 that change when you move your hand in front of each sensor (order: front-left, front-right, rear). Tilt is near 0 on the floor and rises when you tip the robot. Each KY-033 raw value flips when you remove its floor target from beneath the supported chassis. With actuator power physically disconnected, follow the open-signal test in Wiring for D39, D40 and D41. Each disconnected channel must read its calibrated no-floor level and EVE must refuse clear. Restore all three signals and confirm the flag only after each passes.
 
 Then: `./eve stage M04 done`
 
@@ -460,9 +473,9 @@ Stop EVE with Ctrl+C and restart to load the flag. For the floor test, place the
 ./eve ctl drive left=100 right=100 seconds=1
 ```
 
-Automatic checks (`./eve stage M07`): firmware.drive_enabled is on; safe test area confirmed; firmware matches; drive confirmed by you (after the test below).
+Automatic checks (`./eve stage M07`): independent actuator cutoff verified; firmware.drive_enabled is on; safe test area confirmed; firmware matches; drive confirmed by you (after the test below).
 
-**Your test:** Each drive_test turns all four wheels FORWARD for 1 second and stops by itself. If a wheel turns backward, switch everything off and swap that motor's two wires. During a test: `./eve estop` stops at once; covering a front distance sensor with a target stops it; with wheels still lifted, slide the floor target out from under each cliff sensor in turn and observe the stop and latch. Reverse and pivot are refused. Only after that: confirm drive_verified, then try `./eve ctl drive left=100 right=100 seconds=1` on the floor in the closed area.
+**Your test:** Each drive_test turns all four wheels FORWARD for 1 second and stops by itself. If a wheel turns backward, switch everything off and swap that motor's two wires. During a test: `./eve estop` stops at once; covering a front distance sensor with a target stops it; with wheels still lifted, slide the floor target out from under each cliff sensor in turn and observe the stop and latch. Reverse and pivot are refused. Only after that: confirm drive_verified, then try `./eve ctl drive left=100 right=100 seconds=1` on the floor in the closed area. Measure stop time and coasting distance on each intended surface. Use the margin criteria in Testing before routine motion.
 
 Then: `./eve stage M07 done`
 

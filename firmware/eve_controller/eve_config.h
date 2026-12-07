@@ -2,7 +2,7 @@
 #ifndef EVE_CONFIG_H
 #define EVE_CONFIG_H
 #include <stdint.h>
-static const char FIRMWARE_ID[] = "a70b8a157d4b";
+static const char FIRMWARE_ID[] = "92446dd420f5";
 static const bool DRIVE_ENABLED = false;
 static const bool HEAD_ENABLED = false;
 static const bool WATCHDOG_ENABLED = true;

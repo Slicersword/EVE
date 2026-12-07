@@ -1,5 +1,14 @@
 # Change log
 
+## Fresh-build safety audit — 7 December 2026
+
+- Start commissioning with fresh records. Power acceptance reflects two banks
+  labelled 5 V / 3 A and four 5 V wheel motors, with installation-specific load checks.
+- Require separate builder confirmation of the physical actuator cutoff and each
+  cliff input's open-signal behavior before any powered wheel or head command.
+- Include the Mega sketch in the live firmware fingerprint. A late heartbeat can
+  no longer mask an expired heartbeat or automatically restore motion.
+
 ## Beginner build and Pi dependencies — 4 December 2026
 
 - M00 targets the Bookworm 64-bit desktop image. A fresh installation stops if the

@@ -18,7 +18,7 @@ measurement if those are new to you. Do not improvise lithium-cell charging circ
 | Screwdrivers, insulated standoffs, fasteners, cable ties | Secure mounting and strain relief |
 | Suitable wire, connectors, insulation and protection | Rated for measured branch current |
 | Stable chassis support | Lift all four wheels while keeping cliff sensors over safe targets |
-| Accessible actuator-power cutoff | Physical stop independent of Pi software |
+| Accessible actuator-power cutoff | Required for the powered stages. It opens all wheel and head supplies independently of the Pi and Mega. |
 
 Do not place motor current through solderless breadboard contacts. A multimeter in
 current mode must be connected according to its manual, in series with the load;
@@ -87,5 +87,9 @@ reach its stage. A successful unit test does not turn on motors or complete wiri
 
 Read the hands-on test, observe its result, then record only that stage as done.
 Stop when a required reading is missing or a measurement is unavailable.
+
+With the actuator supply disconnected, you can set up the Pi, the face and Mega
+telemetry while choosing a cutoff or identifying motor current ratings. Complete
+the M03 power and cutoff tests before recording M03 or running powered stages.
 
 Continue with [Parts and wiring](HARDWARE.md) and fill out [Build choices](DECISIONS.md).

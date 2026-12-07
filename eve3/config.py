@@ -9,9 +9,9 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parent.parent
-COMMISSIONING_FLAGS = ("power_a_verified", "power_b_verified", "motor_current_verified",
-                       "contained_ground_area", "drive_verified", "head_verified")
 POWER_FLAGS = ("power_a_verified", "power_b_verified", "motor_current_verified")
+ACTUATOR_FLAGS = POWER_FLAGS + ("actuator_cutoff_verified", "cliff_disconnect_verified")
+COMMISSIONING_FLAGS = ACTUATOR_FLAGS + ("contained_ground_area", "drive_verified", "head_verified")
 _SECRET_WORDS = ("api_key", "apikey", "password", "passwd", "secret", "token")
 
 

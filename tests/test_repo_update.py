@@ -27,7 +27,8 @@ class RepositoryUpdateTests(unittest.TestCase):
 
         self.header = Path('firmware/eve_controller/eve_config.h')
         for name in ('.gitignore', 'scripts/update_repo.sh', 'tools/_common.py', 'tools/gen_header.py',
-                     'config/eve.json', 'eve3/__init__.py', 'eve3/config.py', 'eve3/firmware.py', self.header):
+                     'config/eve.json', 'eve3/__init__.py', 'eve3/config.py', 'eve3/firmware.py', self.header,
+                     self.header.with_name('eve_controller.ino')):
             destination = self.upstream / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(config.ROOT / name, destination)
@@ -62,10 +63,10 @@ class RepositoryUpdateTests(unittest.TestCase):
                               env={**os.environ, 'EVE_BACKUP_DIR': str(self.backups)},
                               text=True, capture_output=True, timeout=30)
 
-    def assert_owner_state(self, revision):
+    def assert_owner_state(self, revision, expected_header=None):
         self.assertEqual(self.git(self.owner, 'rev-parse', 'HEAD'), revision)
         self.assertEqual((self.owner / self.settings).read_text(), self.owner_settings)
-        self.assertEqual((self.owner / self.header).read_text(), self.owner_header)
+        self.assertEqual((self.owner / self.header).read_text(), expected_header or self.owner_header)
         self.assertEqual((self.owner / 'data/example.txt').read_text(), 'private fixture')
 
     def test_failed_candidate_checks_leave_installed_files_in_place(self):
@@ -96,7 +97,10 @@ class RepositoryUpdateTests(unittest.TestCase):
         result = self.update()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('Follow M02 to flash', result.stdout)
-        self.assert_owner_state(target)
+        actual_header = (self.owner / self.header).read_text()
+        self.assertNotEqual(actual_header, self.owner_header)
+        self.assert_owner_state(target, expected_header=actual_header)
+        self.assertEqual(self.git(self.owner, 'diff', '--name-only'), self.header.as_posix())
         backups = list(self.backups.glob('*.tar.gz'))
         self.assertEqual(len(backups), 1)
         with tarfile.open(backups[0]) as archive:
