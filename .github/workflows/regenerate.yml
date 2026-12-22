@@ -1,0 +1,46 @@
+name: Regenerate on fix branches
+
+on:
+  push:
+    branches: ['fix/**']
+    paths-ignore: ['ci-report.txt']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: regenerate-${{ github.ref }}
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Rebuild
+        run: |
+          python tools/gen_header.py
+          python tools/stage.py guide > docs/SETUP_GUIDE.md
+          python tools/draw_wiring.py
+          python tools/build_ui_preview.py
+          python tools/build_source_index.py
+      - name: Record check results
+        shell: bash {0}
+        run: |
+          {
+            python -m unittest discover -s tests -t . 2>&1; echo "unittest exit $?"
+            python tools/check_repo.py 2>&1; echo "check_repo exit $?"
+            python tools/check_clone.py 2>&1; echo "check_clone exit $?"
+            node tools/build_docs.mjs 2>&1; echo "build_docs exit $?"
+            python tools/check_site.py 2>&1; echo "check_site exit $?"
+            node --test tests/*.test.mjs 2>&1; echo "node tests exit $?"
+          } > ci-report.txt
+      - name: Commit results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --quiet || git commit -m 'Rebuild generated files'
+          git push
