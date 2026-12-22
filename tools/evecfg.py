@@ -60,6 +60,10 @@ def main(argv):
         path, value = argv[1], parse(argv[2])
         if path.startswith("commissioning."):
             sys.exit("Use:  python3 tools/evecfg.py confirm <flag>")
+        if path.startswith("sensors.cliff_calibration"):
+            sys.exit("Calibration comes from real readings. Use:  ./eve cliff floor, edge, apply")
+        if path in ("drive.reverse_allowed", "drive.pivot_allowed") and value is not False:
+            sys.exit("Reverse and pivot have no full cliff coverage and cannot be enabled with this tool.")
         base = config.load()
         node = base
         for key in path.split("."):

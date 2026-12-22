@@ -78,9 +78,13 @@ class SafetyGate:
                 return Verdict(False, "Mega is latched (send clear)")
             return Verdict(True)
 
-    def drive_verdict(self, frame, link, test=False) -> Verdict:
+    def drive_verdict(self, frame, link, test=False, rear=False) -> Verdict:
+        """`rear` is set for any move with a wheel running backwards, so the rear sensor counts too."""
         flags = ACTUATOR_FLAGS + ("contained_ground_area",) + (() if test else ("drive_verified",))
-        return self._common(frame, link, flags, "drive_enabled", True)
+        verdict = self._common(frame, link, flags, "drive_enabled", True)
+        if verdict.ok and rear and frame.tof_mm[2] < self.stop_mm:
+            return Verdict(False, "obstacle behind")
+        return verdict
 
     def head_verdict(self, frame, link, test=False) -> Verdict:
         verdict = self._common(frame, link, ACTUATOR_FLAGS + (() if test else ("head_verified",)), "head_enabled", False)

@@ -1,7 +1,8 @@
 """M01 - local web server (Python standard library only): the face, a control page and a small JSON API.
 
-Default: listens on 127.0.0.1 only. If the owner sets network.host to 0.0.0.0 the home LAN can reach it;
-then every request except the face page itself needs the token. Commands ALWAYS need the token.
+Default: listens on 127.0.0.1 only. If the owner sets network.host to 0.0.0.0 the home LAN can reach it.
+The HTML pages, their scripts, styles and sounds are public; status from another device, audio priority
+and every command need the token.
 """
 from __future__ import annotations
 import hmac, ipaddress, json, threading
@@ -41,6 +42,7 @@ def make_handler(runtime):
         server_version = "EVE"
         sys_version = ""
         protocol_version = "HTTP/1.1"
+        timeout = 15                                     # drop idle or stalled connections
 
         def log_message(self, *args):                    # no access log: nothing private ends up on disk
             pass
@@ -112,7 +114,10 @@ def make_handler(runtime):
                 return self._json(400, {"ok": False, "message": "bad JSON"})
             if path == "/api/home-command" and (not isinstance(name, str) or not name.startswith("home.")):
                 return self._json(400, {"ok": False, "message": "home command required"})
-            ok, message = runtime.execute(name, args, source="owner")
+            try:
+                ok, message = runtime.execute(name, args, source="owner")
+            except Exception as exc:                      # answer instead of dropping the connection
+                return self._json(500, {"ok": False, "message": f"internal error: {type(exc).__name__}"})
             self._json(200, {"ok": bool(ok), "message": message})
 
     return Handler

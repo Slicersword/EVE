@@ -1,8 +1,9 @@
 """M17 - the one place where everything is put together. One process owns the Mega, I2C, camera and audio.
 
-Threads: control (heartbeat + motion re-checks, every 100 ms), sensors (ToF + IMU), slow (behaviour,
-reminders, face tracking), plus the Mega reader, speaker, listener and camera threads owned by their parts.
-Every command - web, CLI, touch, voice - enters through execute(); voice/chat may use only VOICE_COMMANDS.
+Threads: control (heartbeat + motion re-checks, every 100 ms), sensors (ToF + IMU), slow (power check,
+behaviour, reminders, face tracking), plus the Mega reader, speaker, listener and camera threads owned by
+their parts. Every command - web, CLI, touch, voice - enters through execute(); voice/chat may use only
+VOICE_COMMANDS. Nothing slow may run on the control thread: the Mega stops if its heartbeat is late.
 """
 from __future__ import annotations
 import os, secrets, sqlite3, threading, time
@@ -26,8 +27,11 @@ from .voice import Listener, Speaker
 
 VOICE_COMMANDS = frozenset(name for name, _ in ACTIONS.values())      # stop, drive, head_look, sleep, wake
 LOOK = {"left": (-200, 0), "right": (200, 0), "up": (0, 80), "down": (0, -80), "center": (0, 0)}
-MOTION_COMMANDS = {"stop", "estop", "session_start", "session_end", "drive", "drive_test", "head_goto",
+# session_start is not here: it asks vcgencmd, which must not block the control thread's lock.
+MOTION_COMMANDS = {"stop", "estop", "session_end", "drive", "drive_test", "head_goto",
                    "head_jog", "head_look", "head_release", "sleep"}
+# Owner commands that show someone is using EVE, so idle sleep must not end their session.
+OWNER_ACTIVITY = {"session_start", "clear", "drive", "drive_test", "head_home", "head_jog", "head_goto", "head_look"}
 
 
 def log(message: str):
@@ -88,7 +92,8 @@ class Runtime:
             "say": self._c_say, "chat": self._c_chat, "expression": self._c_expression,
             "sleep": self._c_sleep, "wake": self._c_wake,
             "note_add": self._c_note_add, "notes": self._c_notes, "note_forget": self._c_note_forget,
-            "erase_memory": self._c_erase_memory, "remind": self._c_remind, "reminders": self._c_reminders,
+            "erase_memory": self._c_erase_memory, "remind": self._c_remind, "remind_at": self._c_remind_at,
+            "reminders": self._c_reminders,
         }
 
         self._audio_session = secrets.token_hex(8)
@@ -163,6 +168,7 @@ class Runtime:
             if self.link.last_error != getattr(self, "_logged_link_error", None):
                 log(f"Mega not connected: {type(exc).__name__}: {exc}")
                 self._logged_link_error = self.link.last_error
+
     def _control_loop(self):
         period = self.cfg["safety"]["heartbeat_ms"] / 1000
         while not self._stop.wait(period):
@@ -197,17 +203,22 @@ class Runtime:
             self.head.tick()
             if self.gate.latched:
                 self._tracking_active = False
-        if now - self._power_checked > 5:
-            self._power_checked = now
-            reason = self.session.check()
-            if reason:
-                self.gate.latch(reason)
-                self._stop_movement(reason)
-                log(f"Session ended: {reason}")
+
+    def _check_power(self):
+        """Runs on the slow thread: vcgencmd can take up to two seconds."""
+        now = time.monotonic()
+        if now - self._power_checked <= 5:
+            return
+        self._power_checked = now
+        reason = self.session.check()
+        if reason:
+            self.gate.latch(reason)
+            self._stop_movement(reason)
+            log(f"Session ended: {reason}")
 
     def _link_lost(self, reason):
         with self._motion_lock:
-            self.session.end()
+            self.session.end(reason)
             self.gate.latch(reason)
             self._stop_movement(reason)
             self.link.close()
@@ -222,11 +233,15 @@ class Runtime:
 
     def _sensor_loop(self):
         while not self._stop.wait(0.03):
-            self.reader.poll()
+            try:
+                self.reader.poll()
+            except Exception as exc:                 # stale data already blocks motion; keep polling
+                log(f"sensor error: {type(exc).__name__}")
 
     def _slow_loop(self):
         while not self._stop.wait(0.25):
             try:
+                self._check_power()
                 self._slow_tick()
             except Exception as exc:
                 log(f"behaviour error: {type(exc).__name__}")
@@ -321,14 +336,17 @@ class Runtime:
         heard_wake, rest = intents.strip_wake(text, self.cfg["robot"]["wake_words"])
         parsed = intents.parse(rest)
         is_stop = parsed is not None and parsed.name == "stop"
-        if self.cfg["voice"]["require_wake_word"] and not heard_wake and time.monotonic() > self._awake_until and not is_stop:
+        addressed = (not self.cfg["voice"]["require_wake_word"] or heard_wake
+                     or time.monotonic() <= self._awake_until)
+        if not addressed and not is_stop:
             return                                           # not talking to EVE
         if not rest:
             self._touch_back_tap()                           # just the name: "yes?"
             return
-        self.converse(rest, microphone=True)
+        # A stop word overheard in other talk stops EVE but does not start a conversation.
+        self.converse(rest, microphone=True, follow_up=addressed)
 
-    def converse(self, text: str, microphone=False) -> dict:
+    def converse(self, text: str, microphone=False, follow_up=True) -> dict:
         """Understand one sentence, act if it is an allowed action, answer. Used by voice and by chat."""
         self._interaction()
         self._thinking += 1
@@ -336,8 +354,11 @@ class Runtime:
             verdict = self.gate.latched or ""
             lang = detect_lang(text, self.cfg["robot"]["language"])
             reply = self.home.spoken(text, lang) if self.home else None
-            result = {"reply": reply, "lang": lang, "action": None} if reply is not None else self.brain.respond(text, status_reason=verdict)
+            home_reply = reply is not None
+            result = {"reply": reply, "lang": lang, "action": None} if home_reply else self.brain.respond(text, status_reason=verdict)
             lang = self.lang = result["lang"]
+            understood = (home_reply or intents.parse(text) is not None
+                          or result["reply"] not in ("", line("unknown", lang)))
             reply, done = result["reply"], None
             if result["action"]:
                 name, args = result["action"]
@@ -350,7 +371,8 @@ class Runtime:
                     if ok else line("cannot", lang, why=message)
             if reply:
                 self._speak(reply, lang)
-            self._awake_until = time.monotonic() + self.cfg["voice"]["follow_up_s"]
+            if microphone and follow_up and understood:
+                self._awake_until = time.monotonic() + self.cfg["voice"]["follow_up_s"]
             return {"reply": reply, "lang": lang, "action": done}
         finally:
             self._thinking -= 1
@@ -362,6 +384,8 @@ class Runtime:
             return False, "unknown command"
         if source != "owner" and name not in VOICE_COMMANDS:
             return False, "this needs the owner (control page or evectl)"
+        if source == "owner" and name in OWNER_ACTIVITY:
+            self._interaction()
         try:
             with self._motion_lock if name in MOTION_COMMANDS else nullcontext():
                 return self.commands[name](args)
@@ -453,7 +477,7 @@ class Runtime:
 
     def _sleep_motion(self):
         with self._motion_lock:
-            self.session.end()
+            self.session.end("EVE went to sleep")
             self._stop_movement("sleep")
 
     def _c_wake(self, a):
@@ -485,6 +509,10 @@ class Runtime:
     def _c_remind(self, a):
         self._need_memory()
         return self.scheduler.add_in(a["seconds"], a["text"])
+
+    def _c_remind_at(self, a):
+        self._need_memory()
+        return self.scheduler.add_at(a["hour"], a.get("minute", 0), a["text"], daily=a.get("daily") is True)
 
     def _c_reminders(self, a):
         self._need_memory()

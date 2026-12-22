@@ -36,13 +36,13 @@ motion-lease rules. The Mega does not directly read the Pi's distance or IMU sen
 ## Timing and motion
 
 The control thread normally runs every 100 ms, the sensor thread polls, and the slow behavior thread
-runs every 250 ms. Mega telemetry is emitted every 100 ms. Shipped link watchdog is 350 ms; drive
+runs every 250 ms and checks the Pi supply flags every 5 s. Mega telemetry is emitted every 100 ms. Shipped link watchdog is 350 ms; drive
 firmware lease is configured command_lease_ms + 50 ms (300 ms shipped); head lease is 350 ms.
 The independent AVR watchdog is one second when enabled. These are configured timings, not measured
 end-to-end hardware stop distances or latency guarantees.
 
-Settings ID hashes the generated header, not the whole firmware binary. It detects settings mismatch,
-not authenticity or whether the exact expected source was compiled. Changing calibration, firmware flags,
+The firmware ID hashes the generated settings header and the sketch source, not the compiled binary.
+It detects a stale sketch or settings mismatch, not authenticity. Changing calibration, firmware flags,
 pin assignments or compiled limits requires generation, build and upload.
 
 ## Owner state

@@ -43,7 +43,7 @@ def token() -> str:
         cfg = owner_config()
         return config.data_path(cfg, os.path.join(cfg["storage"]["data_dir"], "token")).read_text(encoding="utf-8").strip()
     except OSError:
-        sys.exit("EVE is not running (no token yet). Start it in PuTTY 1:  bash scripts/run_eve.sh")
+        sys.exit("EVE is not running (no token yet). Start it in PuTTY 1:  ./eve run")
 
 
 def status(cfg=None) -> dict:
@@ -52,7 +52,7 @@ def status(cfg=None) -> dict:
         with urllib.request.urlopen(_base(cfg) + "/api/status", timeout=5) as response:
             return json.loads(response.read())
     except (urllib.error.URLError, OSError):
-        sys.exit("EVE is not running. Start it in PuTTY 1:  bash scripts/run_eve.sh")
+        sys.exit("EVE is not running. Start it in PuTTY 1:  ./eve run")
 
 
 def command(name: str, args: dict | None = None, cfg=None, timeout=60) -> dict:
@@ -66,4 +66,4 @@ def command(name: str, args: dict | None = None, cfg=None, timeout=60) -> dict:
     except urllib.error.HTTPError as exc:
         return json.loads(exc.read() or b'{"ok": false, "message": "request refused"}')
     except (urllib.error.URLError, OSError):
-        sys.exit("EVE is not running. Start it in PuTTY 1:  bash scripts/run_eve.sh")
+        sys.exit("EVE is not running. Start it in PuTTY 1:  ./eve run")

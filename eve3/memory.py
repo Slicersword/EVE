@@ -29,13 +29,17 @@ class Memory:
             except OSError:
                 pass
         with self._lock, self._db:
+            self._db.execute("PRAGMA secure_delete=ON")          # overwrite deleted text
             self._db.executescript(
                 "CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, text TEXT NOT NULL, created REAL NOT NULL);"
                 "CREATE TABLE IF NOT EXISTS reminders(id INTEGER PRIMARY KEY, due REAL NOT NULL, text TEXT NOT NULL,"
-                " done INTEGER NOT NULL DEFAULT 0, announced INTEGER NOT NULL DEFAULT 0);"
+                " done INTEGER NOT NULL DEFAULT 0, announced INTEGER NOT NULL DEFAULT 0,"
+                " repeat_s INTEGER NOT NULL DEFAULT 0);"
                 "CREATE TABLE IF NOT EXISTS kv(key TEXT PRIMARY KEY, value TEXT NOT NULL);")
-            if not any(col[1] == "announced" for col in self._db.execute("PRAGMA table_info(reminders)")):
-                self._db.execute("ALTER TABLE reminders ADD COLUMN announced INTEGER NOT NULL DEFAULT 0")
+            columns = {col[1] for col in self._db.execute("PRAGMA table_info(reminders)")}
+            for name in ("announced", "repeat_s"):
+                if name not in columns:
+                    self._db.execute(f"ALTER TABLE reminders ADD COLUMN {name} INTEGER NOT NULL DEFAULT 0")
 
     def _q(self, sql, args=()):
         with self._lock, self._db:
@@ -59,16 +63,22 @@ class Memory:
             return self._db.execute("DELETE FROM notes WHERE id=?", (int(note_id),)).rowcount > 0
 
     # -- reminders -----------------------------------------------------------
-    def add_reminder(self, due_epoch: float, text) -> int:
+    def add_reminder(self, due_epoch: float, text, repeat_s: int = 0) -> int:
         text = clean_text(text, 200)
         if self._q("SELECT COUNT(*) FROM reminders WHERE done=0")[0][0] >= 50:
             raise ValueError("too many reminders waiting")
         with self._lock, self._db:
-            return self._db.execute("INSERT INTO reminders(due, text) VALUES(?, ?)", (float(due_epoch), text)).lastrowid
+            return self._db.execute("INSERT INTO reminders(due, text, repeat_s) VALUES(?, ?, ?)",
+                                    (float(due_epoch), text, int(repeat_s))).lastrowid
 
     def pending_reminders(self) -> list[dict]:
-        return [{"id": i, "due": d, "text": t, "announced": bool(a)}
-                for i, d, t, a in self._q("SELECT id, due, text, announced FROM reminders WHERE done=0 ORDER BY due, id")]
+        out = []
+        for i, d, t, a, r in self._q("SELECT id, due, text, announced, repeat_s FROM reminders WHERE done=0 ORDER BY due, id"):
+            item = {"id": i, "due": d, "text": t, "announced": bool(a)}
+            if r:
+                item.update(text=f"{t} (every day)", daily=True)
+            out.append(item)
+        return out
 
     def next_due(self, now: float) -> dict | None:
         rows = self._q("SELECT id, due, text FROM reminders WHERE done=0 AND announced=0 AND due<=? ORDER BY due, id LIMIT 1", (now,))
@@ -77,18 +87,28 @@ class Memory:
             return {"id": ident, "due": due, "text": text}
         return None
 
-    def mark_announced(self, reminder: dict):
+    def mark_announced(self, reminder: dict, now: float | None = None):
+        """A one-off stays listed until Done. A repeating one moves to its next future time."""
+        now = time.time() if now is None else now
         # Match the original item even if an erase happened during playback.
-        self._q("UPDATE reminders SET announced=1 WHERE id=? AND done=0 AND due=? AND text=?",
-                (reminder["id"], reminder["due"], reminder["text"]))
+        match = (reminder["id"], reminder["due"], reminder["text"])
+        rows = self._q("SELECT repeat_s FROM reminders WHERE id=? AND done=0 AND due=? AND text=?", match)
+        if not rows:
+            return
+        repeat = rows[0][0]
+        if repeat > 0:
+            due = reminder["due"] + repeat * (max(0, int((now - reminder["due"]) // repeat)) + 1)
+            self._q("UPDATE reminders SET due=? WHERE id=? AND done=0 AND due=? AND text=?", (due, *match))
+        else:
+            self._q("UPDATE reminders SET announced=1 WHERE id=? AND done=0 AND due=? AND text=?", match)
 
     def cancel_reminder(self, ident: int) -> bool:
         with self._lock, self._db:
-            return self._db.execute("UPDATE reminders SET done=1 WHERE id=? AND done=0", (ident,)).rowcount > 0
+            return self._db.execute("DELETE FROM reminders WHERE id=? AND done=0", (ident,)).rowcount > 0
 
     def cancel_reminders(self) -> int:
         with self._lock, self._db:
-            return self._db.execute("UPDATE reminders SET done=1 WHERE done=0").rowcount
+            return self._db.execute("DELETE FROM reminders WHERE done=0").rowcount
 
     # -- small counters (for example the cloud daily limit) ------------------------
     def get(self, key, default=None):

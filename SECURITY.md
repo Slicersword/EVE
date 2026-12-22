@@ -7,7 +7,7 @@ channel. No dedicated security contact or response SLA has been configured in th
 
 Keep network.host at 127.0.0.1 unless trusted-LAN control is required. Commands need the rotating runtime
 token, but the built-in HTTP server is not an Internet-facing hardened service. Do not port-forward it.
-Cloud is disabled and optional regex redaction does not guarantee removal of identifying text.
+Cloud is disabled by default. When enabled it sends only fixed public questions.
 
 Ignore rules exclude config/local.json, data, recordings, credentials and local model downloads.
 Before a commit, inspect staged files. If a real secret is committed, rotate it; deleting a later copy

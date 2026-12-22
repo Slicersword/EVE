@@ -4,6 +4,8 @@ camera is running; the physical shutter is the real privacy barrier."""
 from __future__ import annotations
 import threading, time
 
+RETRY_S = 5.0
+
 
 def face_offset(faces, width, height):
     """faces = [(x, y, w, h), ...] -> (dx, dy) of the biggest face, each -1..1 (0 = centre), or None."""
@@ -52,7 +54,7 @@ class Camera:
                 continue
             self._capture()
             if self.error:
-                return
+                self._stop.wait(RETRY_S)          # try again later; the error stays visible meanwhile
 
     def _capture(self):
         cam = led = None

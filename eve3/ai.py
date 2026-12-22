@@ -16,14 +16,15 @@ _MR_WORDS = {"आहे", "आहेस", "आहात", "काय", "ना�
              "किती", "झाला", "बघ", "थांब", "थांबा", "सांग", "ये", "पुढे", "आठवण", "लक्षात", "वाजले", "गोष्ट", "विनोद",
              "आज", "उद्या", "नंतर", "मिनिटांनी", "डावीकडे", "उजवीकडे", "समोर", "वर", "खाली", "झोप", "उठा", "नमस्कार",
              "खेळ", "खेळूया", "पायरी", "पुढची", "पर्याय", "आठवणी", "घरचे", "गाणे", "khelu", "payari", "gane",
+             "वाजता", "सकाळी", "दुपारी", "संध्याकाळी", "रात्री", "दररोज", "vajta", "sakali", "udya",
              "ahe", "ahes", "kay", "nahi", "mala", "maza", "tu", "kasa", "kashi", "kiti", "bagh", "thamb", "zop",
              "pudhe", "sang", "goshta", "athavan", "vajle", "nantar", "davikade", "ujvikade", "samor"}
 _HI_WORDS = {"है", "हूँ", "हूं", "हो", "क्या", "नहीं", "मुझे", "मेरा", "मेरी", "तुम", "आप", "कैसे", "कैसी", "कितने", "देख",
              "रुक", "रुको", "बजे", "सुना", "सुनाओ", "कहानी", "चुटकुला", "याद", "बाद", "मिनट", "घंटे", "आगे", "बाएं", "दाएं",
              "ऊपर", "नीचे", "सामने", "नमस्ते", "बता", "बताओ", "कौन", "तारीख",
-             "खेलते", "कदम", "अगला", "जवाब", "विकल्प", "दिखाओ", "यादें", "करो",
+             "खेलते", "कदम", "अगला", "जवाब", "विकल्प", "दिखाओ", "यादें", "करो", "सुबह", "दोपहर", "शाम", "कल",
              "hai", "ho", "kya", "nahi", "mujhe", "tum", "kaise", "kaisi", "kitne", "dekh", "ruk", "baje", "aage",
-             "sunao", "kahani", "chutkula", "yaad", "baad", "ghante", "baye", "daye", "kaun"}
+             "sunao", "kahani", "chutkula", "yaad", "baad", "ghante", "baye", "daye", "kaun", "subah", "shaam"}
 
 LINES = {
     "greet_morning": {"en": "Good morning!", "hi": "सुप्रभात!", "mr": "शुभ सकाळ!"},
@@ -39,7 +40,12 @@ LINES = {
     "stopped": {"en": "Stopped.", "hi": "रुक गई।", "mr": "थांबले."},
     "cannot": {"en": "I cannot do that now: {why}.", "hi": "मैं अभी यह नहीं कर सकती: {why}.", "mr": "मी आत्ता हे करू शकत नाही: {why}."},
     "remind_set": {"en": "Okay, I will remind you.", "hi": "ठीक है, मैं याद दिला दूँगी।", "mr": "ठीक आहे, मी आठवण करून देईन."},
-    "remind_unclear": {"en": "After how many minutes?", "hi": "कितने मिनट बाद?", "mr": "किती मिनिटांनी?"},
+    "remind_at_set": {"en": "Okay, I will remind you at {time}.", "hi": "ठीक है, मैं {time} बजे याद दिलाऊँगी।",
+                      "mr": "ठीक आहे, मी {time} वाजता आठवण करून देईन."},
+    "remind_daily_set": {"en": "Okay, I will remind you every day at {time}.", "hi": "ठीक है, मैं रोज़ {time} बजे याद दिलाऊँगी।",
+                         "mr": "ठीक आहे, मी दररोज {time} वाजता आठवण करून देईन."},
+    "remind_unclear": {"en": "When? Say a time, or after how many minutes.", "hi": "कब? समय बताइए, या कितने मिनट बाद।",
+                       "mr": "कधी? वेळ सांगा, किंवा किती मिनिटांनी."},
     "remind_due": {"en": "Reminder: {text}", "hi": "याद दिला रही हूँ: {text}", "mr": "आठवण: {text}"},
     "remembered": {"en": "I will remember that.", "hi": "मैं याद रखूँगी।", "mr": "मी लक्षात ठेवीन."},
     "remember_unclear": {"en": "What should I remember?", "hi": "क्या याद रखूँ?", "mr": "काय लक्षात ठेवू?"},
@@ -165,6 +171,13 @@ class Brain:
         if name == "remind" and self.scheduler:
             ok, why = self.scheduler.add_in(intent.args["seconds"], intent.args["text"])
             return say("remind_set") if ok else say("cannot", why=why)
+        if name == "remind_at" and self.scheduler:
+            a = intent.args
+            ok, result = self.scheduler.add_at(a["hour"], a["minute"], a["text"], daily=a["daily"],
+                                               tomorrow=a["tomorrow"], either=a["either"])
+            if not ok:
+                return say("cannot", why=result)
+            return say("remind_daily_set" if a["daily"] else "remind_at_set", time=result)
         if name == "cancel_reminders" and self.memory:
             self.memory.cancel_reminders()
             return say("cancelled")

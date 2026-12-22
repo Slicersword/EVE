@@ -2,7 +2,8 @@
 digital KY-033 (TCRT5000 + 74HC14D) cliff modules and PIR that arrive through Mega telemetry.
 
 Order of the ToF tuple: (front-left, front-right, rear). Order of cliff: (front-left, rear-centre, front-right).
-A reading that is missing, stale or out of range is None / unsafe - nothing is ever invented.
+A reading that is missing, stale or too close to measure is None / unsafe. A sensor that answers with a
+distance beyond the range (including its "nothing in range" value) is reported as the range limit.
 Hardware libraries are imported only inside start() so everything else runs on a PC.
 """
 from __future__ import annotations
@@ -27,6 +28,15 @@ class Frame:
 
 def valid_tof_mm(v, lo=30, hi=1000) -> bool:
     return type(v) in (int, float) and math.isfinite(v) and lo <= v <= hi
+
+
+def range_reading(value, lo=30, hi=1000) -> float | None:
+    """One raw VL53L0X reply. Open space reads about 8190 mm and becomes `hi` ("hi or more").
+    Too-close and non-finite replies stay None. Bus errors and timeouts raise before reaching here."""
+    value = float(value)
+    if not math.isfinite(value) or value < lo:
+        return None
+    return min(value, float(hi))
 
 
 def decode_cliff(raw, edge_level, calibrated: bool) -> tuple:
@@ -75,11 +85,7 @@ class ToFArray:
     def sample(self) -> tuple:
         if len(self.sensors) != 3:
             raise RuntimeError("ToF sensors not started")
-        out = []
-        for sensor in self.sensors:
-            value = float(sensor.range)
-            out.append(value if valid_tof_mm(value) else None)
-        return tuple(out)
+        return tuple(range_reading(sensor.range) for sensor in self.sensors)
 
     def close(self):
         for line in self._lines:
@@ -114,6 +120,7 @@ class MPU6050:
         if self.bus.read_byte_data(self.address, 0x75) not in (0x68, 0x69, 0x70, 0x72):
             raise RuntimeError("MPU6050 WHO_AM_I mismatch")
         self.bus.write_byte_data(self.address, 0x6B, 0x00)     # wake
+        self.bus.write_byte_data(self.address, 0x1A, 0x03)     # ~44 Hz low-pass: motor vibration and knocks
         self.bus.write_byte_data(self.address, 0x1C, 0x00)     # +-2 g
         time.sleep(0.05)
 
