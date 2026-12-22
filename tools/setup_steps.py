@@ -163,7 +163,20 @@ SETUP_STEPS = {'M00': [('you',
          ('PuTTY 2', 'cd "$HOME/eve3" || exit 1\n./eve cfg set voice.capture_enabled true'),
          ('PuTTY 1', './eve run')],
  'M14': [('PuTTY 2', 'watch -n 0.5 ./eve status')],
- 'M15': [('PuTTY 2', './eve ctl chat "remind me in 1 minute to drink water"\n./eve ctl reminders')],
+ 'M15': [('you',
+          'Set your time zone as minutes from UTC so clock times are correct. 330 is India; '
+          'use your own value.'),
+         ('PuTTY 2', './eve cfg set behavior.utc_offset_minutes 330'),
+         ('you', 'Stop EVE with Ctrl+C in PuTTY 1 and restart to load the time zone.'),
+         ('PuTTY 1', './eve run'),
+         ('PuTTY 2', './eve ctl chat "remind me in 1 minute to drink water"\n./eve ctl reminders'),
+         ('you',
+          'Then try a clock time and a daily reminder. Check that EVE repeats back the time you meant. '
+          'Cancelling reminders removes all of them, including daily ones.'),
+         ('PuTTY 2',
+          './eve ctl chat "remind me at 6 pm to take medicine"\n'
+          './eve ctl chat "remind me every day at 8 am to water the plants"\n'
+          './eve ctl reminders')],
  'M16': [('PuTTY 2', './eve ctl chat "go to sleep"\nsleep 5\n./eve ctl chat "wake up"'),
          ('you',
           'Phone control on the trusted home network is optional; see optional settings. Keep the '
