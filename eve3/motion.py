@@ -21,6 +21,9 @@ class Drive:
         self._sent_at = 0.0
         self.last_stop_reason = ""
 
+    def _verdict(self, left, right, test):
+        return self.gate.drive_verdict(self.hub.snapshot(), self.link, test, rear=left < 0 or right < 0)
+
     def move(self, left, right, seconds, test=False) -> tuple[bool, str]:
         if type(left) is not int or type(right) is not int or type(seconds) not in (int, float):
             return False, "numbers required"
@@ -36,7 +39,7 @@ class Drive:
             return False, "reverse is disabled"
         if (left > 0) != (right > 0) and not self.pivot_ok:
             return False, "pivot turns are disabled"
-        verdict = self.gate.drive_verdict(self.hub.snapshot(), self.link, test)
+        verdict = self._verdict(left, right, test)
         if not verdict.ok:
             self.stop(verdict.reason)
             return False, verdict.reason
@@ -70,7 +73,7 @@ class Drive:
         if now >= active[2]:
             self.stop("move finished")
             return
-        verdict = self.gate.drive_verdict(self.hub.snapshot(), self.link, active[3])
+        verdict = self._verdict(active[0], active[1], active[3])
         if not verdict.ok:
             self.stop(verdict.reason)
         elif now - self._sent_at >= self.renew_s:
