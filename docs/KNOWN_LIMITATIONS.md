@@ -9,12 +9,14 @@ performing each hands-on acceptance test.
 | Hardware commissioning | Every M00–M17 stage starts unconfirmed; no real robot is exercised by CI |
 | Electrical specification | Motor, driver-board, supply and wiring ratings must be recorded and measured per build |
 | Sensors | All three ToF, all three cliff channels and MPU6050 must pass live response/freshness tests |
+| Distance in open space | A distance reply beyond 1 m, including "nothing in range", counts as clear. A black, angled or glass surface can also give that reply, so it may not be seen. Test your own obstacles |
 | Firmware | Host harness runs the real sketch; AVR CI compiles target binaries; USB upload/bootloader behavior needs the Mega |
 | Voice | Turn-taking by default. Optional local echo-cancel route needs the M13 acoustic test. Listening can overlap speech, but inference can still delay the next utterance |
 | Voice stop | Requests ordinary motion Stop. Microphone recognition can be delayed or unavailable. The physical cutoff remains independent |
 | Optional LLM | Adapter only; model weights/server not included; Pi RAM/latency must be tested |
 | Cloud privacy | Disabled by default. Opt-in requests use a small fixed public catalog |
 | Web integrations | Helpers exist but are not connected to conversation; no general web-browsing feature |
+| Reminders | After a delay, at a clock time, or daily. No weekly repeats, dates or snooze. Set `behavior.utc_offset_minutes` or clock times are read as UTC. Done or Cancel on a daily reminder ends the whole series |
 | Autonomy | Bounded commands and optional face tracking; no SLAM, docking or route navigation |
 | Self-modification | No autonomous source editing or execution of model output |
 | Battery system | Two regulated 5 V banks; no SOC/current monitoring, charging control or bare 3S support; PAM8610 uses a separately verified 9 V boost branch |
@@ -41,7 +43,7 @@ build uses the current Pi/Mega interface and setup guide.
 | Family games, story branches, recipe sessions, timers, messages, music and memory capsules | Bundled and accessible from the token-protected Home page. Household data and chosen music are supplied locally. |
 | Expression Studio and spoken Home shortcuts | The current studio auditions all 90 sounds. Fixed spoken shortcuts run riddles, story branches, recipe navigation and music stop. Private household records open through authenticated Home. |
 | Earlier audio and privacy modes | Optional local echo-cancel routing is present. Instant interruption of in-progress speech, family voice profiles and separate guest/focus modes are outside this build. Sleep ends motion and pauses the camera. Enabled microphones remain available for voice wake. |
-| Earlier reminder scheduling | Relative reminders and named kitchen timers survive restarts and remain until acknowledged. Recurrence, snooze and spoken clock-time scheduling are outside the current workflow. |
+| Earlier reminder scheduling | Relative, clock-time and daily reminders and named kitchen timers survive restarts. Weekly repeats and snooze are outside the current workflow. |
 | Older joystick controller, alternative local model experiments and maintenance tools | Current controls use bounded motion commands. Models use a separate loopback adapter. Doctor, verification and protected source updates are available. |
 | Chassis CAD, build photos and historical reports | Assembly and connection guides are under `docs/`. Earlier pan/tilt models and body drawings are in the [project archive](https://github.com/Slicersword/EVE/tree/main/archive/mechanical). |
 | Earlier firmware, field calibration, measurements and device state | Use the firmware and guide from this checkout. Physical commissioning must be performed on the assembled robot. |
