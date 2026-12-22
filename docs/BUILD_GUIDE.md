@@ -6,6 +6,20 @@ the steps below. Copyable installation and test commands are in [Software setup]
 
 Try the [touchscreen face and control panel](UI_PREVIEW.md) to see what the finished setup displays.
 
+## What the repository gives you, and what you provide
+
+| In the repository | You provide or download |
+|---|---|
+| Pi runtime, web pages, 90 expressions and sounds | The parts listed in [Your parts](HARDWARE.md) |
+| Arduino Mega sketch and generated settings header | A chassis, wheels and brackets that fit your motors |
+| Setup, flash, update and autostart scripts | Pi OS Desktop 64-bit Bookworm and an internet connection for installation |
+| Default configuration and microphone profiles | Your own calibration, limits and confirmations, made on the robot |
+| Wiring tables and diagrams | Measured power, protection and a physical motor cutoff |
+| Prototype pan/tilt CAD and STL (archive) | Final mechanical design: the archive has no tested chassis model |
+
+The setup scripts download system packages, Python drivers, Arduino tools and,
+at M13, the speech recognition program and model. No project license has been chosen.
+
 ## 1. Select and inspect the parts
 
 Use [Your parts](HARDWARE.md) and [every connection](WIRING.md) as the electrical contract. Record exact module
@@ -58,6 +72,9 @@ Follow M03–M06. Measure the electrical loads with suitable test equipment and 
 the chassis. Calibrate all three KY-033 cliff channels over both a safe floor target
 and a controlled no-floor target. Verify each distance sensor and the IMU separately.
 
+A distance beyond 1 m counts as clear. Test dark, angled and glass obstacles,
+which a sensor may not see.
+
 **Continue when:** power flags have measurements behind them, all readings
 respond and remain fresh, and obstacle/cliff/tilt/stale-link/stop conditions block motion.
 
@@ -77,6 +94,17 @@ Follow M09–M16 for touch, local camera, memory, multilingual dialogue, speech,
 presence behavior, reminders and sleep/wake. Voice recognition downloads a separate
 local model. Optional camera tracking requires head commissioning first.
 Keep cloud AI disabled for private use; no external AI service is required.
+
+Before M15, set your time zone in minutes from UTC and restart EVE. For India:
+
+```bash
+./eve cfg set behavior.utc_offset_minutes 330
+```
+
+Reminders can then use a delay or a clock time, once or daily:
+"remind me in 10 minutes to drink water", "remind me at 6 pm to take medicine",
+"remind me every day at 8 am to water the plants". Cancelling a daily reminder
+ends the whole series.
 
 **Continue when:** each fitted feature passes its interactive test. Record deliberately
 omitted features in your worksheet rather than claiming full M00–M17 acceptance.

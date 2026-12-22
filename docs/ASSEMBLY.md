@@ -38,7 +38,7 @@ available as a dimensional reference. [OpenSCAD and STL files](https://github.co
 |---|---|
 | ToF 0 | Front-left; unobstructed view ahead, fixed to the base |
 | ToF 1 | Front-right; complementary view, no body panel in its optical path |
-| ToF 2 | Rear; rear readings must be valid even though reverse is off |
+| ToF 2 | Rear; must respond even though reverse is off |
 | Cliff 0 | Front-left, downward-facing, close enough to detect every intended floor |
 | Cliff 1 | Rear-centre, downward-facing |
 | Cliff 2 | Front-right, downward-facing |
@@ -54,11 +54,15 @@ wheels that measured stopping distance fits inside the margin.
 Do not test on a real staircase. Use a secured chassis and a removable floor target.
 
 Label the distance cables **FL**, **FR** and **Rear** before closing the body.
-During M04 put a flat target within the supported 30–1000 mm range of each
-sensor. Move one target at a time and watch the matching status value. During
-M05 use an obstacle inside the forward stop threshold on each front channel in
-turn. Keep the rear target in range for this bench test. An out-of-range rear
-reading blocks motion even with a clear path ahead.
+During M04 put a flat target between 30 mm and 1 m from each sensor. Move one
+target at a time and watch the matching status value. During M05 use an obstacle
+inside the forward stop threshold on each front channel in turn.
+
+A reply beyond 1 m, including "nothing in range", reads as 1000 mm and counts as
+clear. A reading closer than 30 mm, a sensor error or stale data still blocks
+motion. Black, angled and glass surfaces can reply "nothing in range", so EVE may
+not see them. Keep sensor windows clear of body panels and test the obstacles in
+your home before driving on the floor.
 
 ## Audio and final inspection
 
