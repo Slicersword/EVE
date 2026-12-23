@@ -28,7 +28,7 @@ from .voice import Listener, Speaker
 VOICE_COMMANDS = frozenset(name for name, _ in ACTIONS.values())      # stop, drive, head_look, sleep, wake
 LOOK = {"left": (-200, 0), "right": (200, 0), "up": (0, 80), "down": (0, -80), "center": (0, 0)}
 # session_start is not here: it asks vcgencmd, which must not block the control thread's lock.
-MOTION_COMMANDS = {"stop", "estop", "session_end", "drive", "drive_test", "head_goto",
+MOTION_COMMANDS = {"stop", "estop", "clear", "session_end", "drive", "drive_test", "head_goto",
                    "head_jog", "head_look", "head_release", "sleep"}
 # Owner commands that show someone is using EVE, so idle sleep must not end their session.
 OWNER_ACTIVITY = {"session_start", "clear", "drive", "drive_test", "head_home", "head_jog", "head_goto", "head_look"}
@@ -407,6 +407,10 @@ class Runtime:
         return True, "emergency stop - latched until the owner clears it"
 
     def _c_clear(self, a):
+        # CLEAR already runs under _motion_lock. Stop stale actuator targets without
+        # cancelling the attended session or its face-tracking preference.
+        self.drive.stop("preparing to clear safety latch")
+        self.head.stop()
         verdict = self.gate.clear(self.hub.snapshot(), self.link)
         return verdict.ok, verdict.reason
 

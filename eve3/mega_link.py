@@ -34,8 +34,10 @@ class MegaLink:
         self.synced = False
         self.synced_at = 0.0
         self.firmware_id = ""
-        self.telemetry: dict = {}
+        self._telemetry: dict = {}
+        self._telemetry_lock = threading.Lock()
         self.telemetry_at = 0.0
+        self._pending_deadlines: dict[int, float] = {}
         self.hb_ack_at = 0.0
         self.last_error = "not opened"
         self._stop = threading.Event()
@@ -50,7 +52,10 @@ class MegaLink:
         self.close()
         self.ser = self._opener()
         self.seq, self.synced, self.last_error = 1, False, ""
-        self.telemetry, self.telemetry_at, self.hb_ack_at = {}, 0.0, 0.0
+        with self._telemetry_lock:
+            self._telemetry = {}
+            self.telemetry_at = 0.0
+        self.hb_ack_at = 0.0
         self._stop.clear()
         if settle_s and self._stop.wait(settle_s):    # opening the port resets the Mega; let it boot
             return
@@ -90,12 +95,22 @@ class MegaLink:
                 box.append("ERR,CLOSED")
                 event.set()
             self._pending.clear()
+            self._pending_deadlines.clear()
             self._hb.clear()
         if self._thread and self._thread is not threading.current_thread():
             self._thread.join(timeout=1)
         self._thread = None
 
     # -- state -------------------------------------------------------------
+    @property
+    def telemetry(self) -> dict:
+        with self._telemetry_lock:
+            return dict(self._telemetry)
+
+    def telemetry_snapshot(self) -> tuple[dict, float]:
+        with self._telemetry_lock:
+            return dict(self._telemetry), self.telemetry_at
+
     def online(self, now: float | None = None) -> bool:
         now = time.monotonic() if now is None else now
         return bool(self.synced and self.ser is not None
@@ -147,6 +162,31 @@ class MegaLink:
             with self._slock:
                 self._pending.pop(seq, None)
 
+    def send_tracked(self, payload: str) -> int:
+        """Queue a command and expose its correlated ACK without blocking the control thread."""
+        pending = (threading.Event(), [])
+        seq = self._send(payload, pending=pending)
+        with self._slock:
+            self._pending_deadlines[seq] = time.monotonic() + self.ack_timeout_s
+        return seq
+
+    def poll_ack(self, seq: int) -> str | None:
+        with self._slock:
+            pending = self._pending.get(seq)
+            if pending is None:
+                return "ERR,UNKNOWN"
+            if pending[0].is_set():
+                reply = pending[1][0] if pending[1] else "ERR,EMPTY"
+                self._pending.pop(seq, None)
+                self._pending_deadlines.pop(seq, None)
+                return reply
+            deadline = self._pending_deadlines.get(seq)
+            if deadline is not None and time.monotonic() >= deadline:
+                self._pending.pop(seq, None)
+                self._pending_deadlines.pop(seq, None)
+                return "ERR,TIMEOUT"
+            return None
+
     def heartbeat(self):
         self._send("HB", heartbeat=True)
 
@@ -185,10 +225,12 @@ class MegaLink:
                     pending[1].append(payload)
                     pending[0].set()
         elif payload.startswith("T,"):
-            self.telemetry = parse_telemetry(payload)
-            self.telemetry_at = now
+            snapshot = parse_telemetry(payload)
+            with self._telemetry_lock:
+                self._telemetry = snapshot
+                self.telemetry_at = now
             if self.on_telemetry:
-                self.on_telemetry(self.telemetry, now)
+                self.on_telemetry(dict(snapshot), now)
 
     def _reader(self):
         buf, discarding = bytearray(), False

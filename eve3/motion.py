@@ -19,6 +19,7 @@ class Drive:
         self.renew_s = d["command_lease_ms"] / 1000 / 2.5
         self.active = None            # (left, right, deadline, test)
         self._sent_at = 0.0
+        self._pending_seq = None
         self.last_stop_reason = ""
 
     def _verdict(self, left, right, test):
@@ -51,7 +52,18 @@ class Drive:
         if active is None:
             return False
         try:
-            self.link.drive(active[0], active[1])
+            if self._pending_seq is not None:
+                reply = self.link.poll_ack(self._pending_seq)
+                if reply is None:
+                    return True
+                self._pending_seq = None
+                if not (reply == "ACK" or reply.startswith("ACK,")):
+                    self.stop(f"Mega rejected DRIVE: {reply}")
+                    return False
+            if hasattr(self.link, "send_tracked"):
+                self._pending_seq = self.link.send_tracked(f"DRIVE,{active[0]},{active[1]}")
+            else:
+                self.link.drive(active[0], active[1])
             self._sent_at = self._clock()
             return True
         except Exception as exc:
@@ -60,6 +72,7 @@ class Drive:
 
     def stop(self, reason=""):
         self.active, self.last_stop_reason = None, reason
+        self._pending_seq = None
         try:
             self.link.stop_motion()
         except Exception:
@@ -90,6 +103,7 @@ class Head:
         self.jog_max = int(h["jog_max_steps"])
         self.target = None            # (pan, tilt, deadline, test)
         self._sent_at = 0.0
+        self._pending_seq = None
         self._released = False
 
     @property
@@ -128,7 +142,18 @@ class Head:
         if target is None:
             return False
         try:
-            self.link.head(target[0], target[1])
+            if self._pending_seq is not None:
+                reply = self.link.poll_ack(self._pending_seq)
+                if reply is None:
+                    return True
+                self._pending_seq = None
+                if not (reply == "ACK" or reply.startswith("ACK,")):
+                    self.release()
+                    return False
+            if hasattr(self.link, "send_tracked"):
+                self._pending_seq = self.link.send_tracked(f"HEAD,{target[0]},{target[1]}")
+            else:
+                self.link.head(target[0], target[1])
             self._sent_at = self._clock()
             return True
         except Exception:
@@ -166,6 +191,7 @@ class Head:
 
     def release(self):
         self.target = None
+        self._pending_seq = None
         self._released = True
         try:
             self.link.release_head()
