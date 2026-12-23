@@ -1,112 +1,102 @@
-...........................................................................................................09:46:31 EVE 3.0.0 started. Expected firmware id 5033e042f492.
-09:46:31 Mega connected. Firmware id 5033e042f492 matches.
-09:46:31 Attended session started.
-09:46:31 EVE stopped safely.
-.09:46:31 EVE 3.0.0 started. Expected firmware id 5033e042f492.
-09:46:31 Mega connected. Firmware id 5033e042f492 matches.
-09:46:31 Attended session started.
-09:46:32 EVE stopped safely.
-.09:46:32 EVE 3.0.0 started. Expected firmware id 5033e042f492.
-09:46:32 Mega connected. Firmware id 5033e042f492 matches.
-09:46:32 Attended session started.
-09:46:32 control error: RuntimeError: pretend bug
-09:46:33 control error: RuntimeError: pretend bug
-09:46:33 control error: RuntimeError: pretend bug
-09:46:33 control error: RuntimeError: pretend bug
-09:46:33 control error: RuntimeError: pretend bug
-09:46:33 control error: RuntimeError: pretend bug
-09:46:33 EVE stopped safely.
-.09:46:33 EVE 3.0.0 started. Expected firmware id 5033e042f492.
-09:46:33 Mega connected. Firmware id 5033e042f492 matches.
-09:46:33 Attended session started.
-09:46:33 EMERGENCY STOP
-09:46:33 EVE stopped safely.
-.09:46:33 EVE 3.0.0 started. Expected firmware id 5033e042f492.
-09:46:33 Mega connected. Firmware id old000000000 DOES NOT MATCH config - run gen_header, compile, upload.
-09:46:33 Attended session started.
-09:46:33 EVE stopped safely.
-.09:46:33 EVE 3.0.0 started. Expected firmware id 5033e042f492.
-09:46:33 Mega connected. Firmware id 5033e042f492 matches.
-09:46:34 Attended session started.
-09:46:34 EVE stopped safely.
-.09:46:34 EVE 3.0.0 started. Expected firmware id 5033e042f492.
-09:46:34 Mega connected. Firmware id 5033e042f492 matches.
-09:46:35 Attended session started.
-09:46:35 EVE stopped safely.
-..09:46:35 EVE 3.0.0 started. Expected firmware id 5033e042f492.
-09:46:35 Mega connected. Firmware id 5033e042f492 matches.
-09:46:35 Attended session started.
-09:46:35 EVE stopped safely.
-.09:46:35 EVE 3.0.0 started. Expected firmware id 92446dd420f5.
-09:46:35 Mega connected. Firmware id 92446dd420f5 matches.
-09:46:36 EVE stopped safely.
-.09:46:36 EVE 3.0.0 started. Expected firmware id 92446dd420f5.
-09:46:36 Mega connected. Firmware id 92446dd420f5 matches.
-09:46:36 EVE stopped safely.
-.09:46:36 EVE 3.0.0 started. Expected firmware id 5033e042f492.
-09:46:36 Mega connected. Firmware id 5033e042f492 matches.
-09:46:36 Attended session started.
-09:46:36 EVE 3.0.0 started. Expected firmware id 5033e042f492.
-09:46:37 Mega connected. Firmware id 5033e042f492 matches.
-09:46:37 Attended session started.
-09:46:37 Mega link lost: Mega heartbeat or telemetry timed out
-09:46:37 EVE stopped safely.
-09:46:37 EVE stopped safely.
-.09:46:37 EVE 3.0.0 started. Expected firmware id 92446dd420f5.
-09:46:37 Mega connected. Firmware id 92446dd420f5 matches.
-09:46:37 EVE stopped safely.
-.09:46:37 EVE 3.0.0 started. Expected firmware id 5033e042f492.
-09:46:37 Mega connected. Firmware id 5033e042f492 matches.
-09:46:38 Attended session started.
-09:46:38 Mega link lost: Mega heartbeat or telemetry timed out
-09:46:40 Mega connected. Firmware id 5033e042f492 matches.
-09:46:41 Attended session started.
-09:46:41 EVE stopped safely.
-.09:46:41 EVE 3.0.0 started. Expected firmware id 92446dd420f5.
-09:46:41 Mega connected. Firmware id 92446dd420f5 matches.
-09:46:41 EVE stopped safely.
-.09:46:41 EVE 3.0.0 started. Expected firmware id 5033e042f492.
-09:46:41 Mega connected. Firmware id 5033e042f492 matches.
-09:46:41 Attended session started.
-F09:46:45 EVE stopped safely.
-09:46:45 EVE 3.0.0 started. Expected firmware id 92446dd420f5.
-09:46:45 Mega connected. Firmware id 92446dd420f5 matches.
-09:46:45 EVE stopped safely.
-.09:46:45 EVE 3.0.0 started. Expected firmware id 5033e042f492.
-09:46:46 Mega connected. Firmware id 5033e042f492 matches.
-09:46:46 Attended session started.
-09:46:46 EVE stopped safely.
-.09:46:46 EVE 3.0.0 started. Expected firmware id 92446dd420f5.
-09:46:46 Mega connected. Firmware id 92446dd420f5 matches.
-09:46:46 EVE stopped safely.
-.09:46:46 EVE 3.0.0 started. Expected firmware id 92446dd420f5.
-09:46:46 Mega connected. Firmware id 92446dd420f5 matches.
-09:46:46 EMERGENCY STOP
-09:46:47 EVE stopped safely.
+...........................................................................................................09:50:29 EVE 3.0.0 started. Expected firmware id 5033e042f492.
+09:50:29 Mega connected. Firmware id 5033e042f492 matches.
+09:50:29 Attended session started.
+09:50:29 EVE stopped safely.
+.09:50:29 EVE 3.0.0 started. Expected firmware id 5033e042f492.
+09:50:29 Mega connected. Firmware id 5033e042f492 matches.
+09:50:29 Attended session started.
+09:50:30 EVE stopped safely.
+.09:50:30 EVE 3.0.0 started. Expected firmware id 5033e042f492.
+09:50:30 Mega connected. Firmware id 5033e042f492 matches.
+09:50:30 Attended session started.
+09:50:30 control error: RuntimeError: pretend bug
+09:50:31 control error: RuntimeError: pretend bug
+09:50:31 control error: RuntimeError: pretend bug
+09:50:31 control error: RuntimeError: pretend bug
+09:50:31 control error: RuntimeError: pretend bug
+09:50:31 control error: RuntimeError: pretend bug
+09:50:31 EVE stopped safely.
+.09:50:31 EVE 3.0.0 started. Expected firmware id 5033e042f492.
+09:50:31 Mega connected. Firmware id 5033e042f492 matches.
+09:50:31 Attended session started.
+09:50:31 EMERGENCY STOP
+09:50:31 EVE stopped safely.
+.09:50:31 EVE 3.0.0 started. Expected firmware id 5033e042f492.
+09:50:31 Mega connected. Firmware id old000000000 DOES NOT MATCH config - run gen_header, compile, upload.
+09:50:31 Attended session started.
+09:50:31 EVE stopped safely.
+.09:50:31 EVE 3.0.0 started. Expected firmware id 5033e042f492.
+09:50:32 Mega connected. Firmware id 5033e042f492 matches.
+09:50:32 Attended session started.
+09:50:32 EVE stopped safely.
+.09:50:32 EVE 3.0.0 started. Expected firmware id 5033e042f492.
+09:50:33 Mega connected. Firmware id 5033e042f492 matches.
+09:50:33 Attended session started.
+09:50:33 EVE stopped safely.
+..09:50:33 EVE 3.0.0 started. Expected firmware id 5033e042f492.
+09:50:33 Mega connected. Firmware id 5033e042f492 matches.
+09:50:33 Attended session started.
+09:50:33 EVE stopped safely.
+.09:50:33 EVE 3.0.0 started. Expected firmware id 92446dd420f5.
+09:50:33 Mega connected. Firmware id 92446dd420f5 matches.
+09:50:34 EVE stopped safely.
+.09:50:34 EVE 3.0.0 started. Expected firmware id 92446dd420f5.
+09:50:34 Mega connected. Firmware id 92446dd420f5 matches.
+09:50:34 EVE stopped safely.
+.09:50:34 EVE 3.0.0 started. Expected firmware id 5033e042f492.
+09:50:34 Mega connected. Firmware id 5033e042f492 matches.
+09:50:34 Attended session started.
+09:50:34 EVE 3.0.0 started. Expected firmware id 5033e042f492.
+09:50:35 Mega connected. Firmware id 5033e042f492 matches.
+09:50:35 Attended session started.
+09:50:35 Mega link lost: Mega heartbeat or telemetry timed out
+09:50:35 EVE stopped safely.
+09:50:35 EVE stopped safely.
+.09:50:35 EVE 3.0.0 started. Expected firmware id 92446dd420f5.
+09:50:35 Mega connected. Firmware id 92446dd420f5 matches.
+09:50:35 EVE stopped safely.
+.09:50:35 EVE 3.0.0 started. Expected firmware id 5033e042f492.
+09:50:35 Mega connected. Firmware id 5033e042f492 matches.
+09:50:36 Attended session started.
+09:50:36 Mega link lost: Mega heartbeat or telemetry timed out
+09:50:38 Mega connected. Firmware id 5033e042f492 matches.
+09:50:39 Attended session started.
+09:50:39 EVE stopped safely.
+.09:50:39 EVE 3.0.0 started. Expected firmware id 92446dd420f5.
+09:50:39 Mega connected. Firmware id 92446dd420f5 matches.
+09:50:39 EVE stopped safely.
+.09:50:39 EVE 3.0.0 started. Expected firmware id 5033e042f492.
+09:50:39 Mega connected. Firmware id 5033e042f492 matches.
+09:50:39 Attended session started.
+09:50:39 EVE stopped safely.
+.09:50:39 EVE 3.0.0 started. Expected firmware id 92446dd420f5.
+09:50:40 Mega connected. Firmware id 92446dd420f5 matches.
+09:50:40 EVE stopped safely.
+.09:50:40 EVE 3.0.0 started. Expected firmware id 5033e042f492.
+09:50:40 Mega connected. Firmware id 5033e042f492 matches.
+09:50:40 Attended session started.
+09:50:40 EVE stopped safely.
+.09:50:40 EVE 3.0.0 started. Expected firmware id 92446dd420f5.
+09:50:40 Mega connected. Firmware id 92446dd420f5 matches.
+09:50:40 EVE stopped safely.
+.09:50:40 EVE 3.0.0 started. Expected firmware id 92446dd420f5.
+09:50:40 Mega connected. Firmware id 92446dd420f5 matches.
+09:50:40 EMERGENCY STOP
+09:50:41 EVE stopped safely.
 .........................................
-======================================================================
-FAIL: test_stop_releases_moving_head_and_disables_face_tracking (tests.test_features.RuntimeServerTests.test_stop_releases_moving_head_and_disables_face_tracking)
 ----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/home/runner/work/EVE/EVE/tests/test_features.py", line 626, in test_stop_releases_moving_head_and_disables_face_tracking
-    self.wait(lambda: any(p.startswith("HEAD,") for p in self.mega.log))
-  File "/home/runner/work/EVE/EVE/tests/test_features.py", line 512, in wait
-    self.fail("condition not reached in time")
-AssertionError: condition not reached in time
+Ran 167 tests in 17.843s
 
-----------------------------------------------------------------------
-Ran 167 tests in 23.506s
-
-FAILED (failures=1)
-Backup: /tmp/tmpg51zea9d/config.txt.eve-backup-20261223T094651011215Z
-Updated: /tmp/tmpg51zea9d/config.txt
-Already configured: /tmp/tmpg51zea9d/config.txt
-unittest exit 1
+OK
+Backup: /tmp/tmpa23fbt72/config.txt.eve-backup-20261223T095042679972Z
+Updated: /tmp/tmpa23fbt72/config.txt
+Already configured: /tmp/tmpa23fbt72/config.txt
+unittest exit 0
 PASS: locked defaults, generated firmware header, generated setup guide, 115 local links
 Physical acceptance: NOT VERIFIED by repository checks
 check_repo exit 0
-09:46:52 EMERGENCY STOP
-09:46:52 EVE stopped safely.
+09:50:44 EMERGENCY STOP
+09:50:45 EVE stopped safely.
 PASS: all 90 original WAVs, face and home routes, private commands, and locked motion defaults
 check_clone exit 0
 Built 30 documents and 109 source listings in /home/runner/work/EVE/EVE/dist
@@ -117,79 +107,79 @@ TAP version 13
 # Subtest: all 90 named expressions paint distinct poses on the shared Lumen canvas
 ok 1 - all 90 named expressions paint distinct poses on the shared Lumen canvas
   ---
-  duration_ms: 16.891249
+  duration_ms: 30.014458
   type: 'test'
   ...
 # Subtest: gaze, blink and immediate red Alert use the same frame lifecycle
 ok 2 - gaze, blink and immediate red Alert use the same frame lifecycle
   ---
-  duration_ms: 5.514255
+  duration_ms: 9.515156
   type: 'test'
   ...
 # Subtest: the active face targets 60 draws per second on 60, 120 and 144 Hz displays
 ok 3 - the active face targets 60 draws per second on 60, 120 and 144 Hz displays
   ---
-  duration_ms: 11.954603
+  duration_ms: 23.030262
   type: 'test'
   ...
 # Subtest: the smile reads wider and the surprised mouth keeps a round shape
 ok 4 - the smile reads wider and the surprised mouth keeps a round shape
   ---
-  duration_ms: 1.212883
+  duration_ms: 2.128031
   type: 'test'
   ...
 # Subtest: plays the current expression once after the quiet interval and cancels it when blocked
 ok 5 - plays the current expression once after the quiet interval and cancels it when blocked
   ---
-  duration_ms: 2.470801
+  duration_ms: 3.741312
   type: 'test'
   ...
 # Subtest: manifest covers every stage, has stable unique IDs and only internal instruction links
 ok 6 - manifest covers every stage, has stable unique IDs and only internal instruction links
   ---
-  duration_ms: 2.202381
+  duration_ms: 3.213789
   type: 'test'
   ...
 # Subtest: new notebooks start paused with zero completed tasks and no storage writes
 ok 7 - new notebooks start paused with zero completed tasks and no storage writes
   ---
-  duration_ms: 0.503129
+  duration_ms: 0.878907
   type: 'test'
   ...
 # Subtest: checkmarks, Unicode notes and dates persist through reload and export/import
 ok 8 - checkmarks, Unicode notes and dates persist through reload and export/import
   ---
-  duration_ms: 131.831877
+  duration_ms: 10.539477
   type: 'test'
   ...
 # Subtest: unchecking clears its completion date; pause keeps notes; reset clears notebook
 ok 9 - unchecking clears its completion date; pause keeps notes; reset clears notebook
   ---
-  duration_ms: 0.241406
+  duration_ms: 0.585925
   type: 'test'
   ...
 # Subtest: invalid imports never replace the current notebook or stored data
 ok 10 - invalid imports never replace the current notebook or stored data
   ---
-  duration_ms: 1.92115
+  duration_ms: 3.488526
   type: 'test'
   ...
 # Subtest: storage failure leaves an exportable session and an explicit warning
 ok 11 - storage failure leaves an exportable session and an explicit warning
   ---
-  duration_ms: 0.326555
+  duration_ms: 0.470787
   type: 'test'
   ...
 # Subtest: unreadable stored backup is preserved until explicit reset/import
 ok 12 - unreadable stored backup is preserved until explicit reset/import
   ---
-  duration_ms: 0.225034
+  duration_ms: 0.400225
   type: 'test'
   ...
 # Subtest: validated records do not retain unknown fields from imported JSON
 ok 13 - validated records do not retain unknown fields from imported JSON
   ---
-  duration_ms: 0.104192
+  duration_ms: 0.23865
   type: 'test'
   ...
 1..13
@@ -200,5 +190,5 @@ ok 13 - validated records do not retain unknown fields from imported JSON
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 235.835586
+# duration_ms 144.53877
 node tests exit 0
