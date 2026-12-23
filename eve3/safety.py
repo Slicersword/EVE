@@ -103,8 +103,14 @@ class SafetyGate:
             if reason:
                 return Verdict(False, reason)
             try:
-                link.clear_stop()
+                link.clear_stop()  # sequence-correlated ACK required
             except Exception as exc:
                 return Verdict(False, f"Mega refused clear: {exc}")
-            self.latched = ""
-            return Verdict(True, "cleared")
+            # Do not drop the Pi latch until periodic Mega telemetry confirms CLEAR.
+            deadline = self._clock() + 0.35
+            while self._clock() < deadline:
+                if link.telemetry.get("latched") is False:
+                    self.latched = ""
+                    return Verdict(True, "cleared")
+                time.sleep(0.01)
+            return Verdict(False, "Mega clear ACK received but unlatched telemetry not confirmed")
