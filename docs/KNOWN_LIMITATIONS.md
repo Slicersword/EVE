@@ -16,7 +16,7 @@ performing each hands-on acceptance test.
 | Optional LLM | Adapter only; model weights/server not included; Pi RAM/latency must be tested |
 | Cloud privacy | Disabled by default. Opt-in requests use a small fixed public catalog |
 | Web integrations | Helpers exist but are not connected to conversation; no general web-browsing feature |
-| Reminders | After a delay, at a clock time, or daily. No weekly repeats, dates or snooze. Set `behavior.utc_offset_minutes` or clock times are read as UTC. Done or Cancel on a daily reminder ends the whole series |
+| Reminders | After a delay, at a clock time, or daily. No weekly repeats, dates or snooze. Set `behavior.utc_offset_minutes` or clock times are read as UTC. Done or Cancel on a daily reminder ends the whole series. Spoken "cancel timer" removes the item only when one is waiting; "cancel all reminders" removes every one |
 | Autonomy | Bounded commands and optional face tracking; no SLAM, docking or route navigation |
 | Self-modification | No autonomous source editing or execution of model output |
 | Battery system | Two regulated 5 V banks; no SOC/current monitoring, charging control or bare 3S support; PAM8610 uses a separately verified 9 V boost branch |

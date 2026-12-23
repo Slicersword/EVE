@@ -45,9 +45,10 @@ class Drive:
             self.stop(verdict.reason)
             return False, verdict.reason
         self.active = (left, right, self._clock() + seconds, test)
-        return (True, "moving") if self._send() else (False, self.last_stop_reason)
+        self._pending_seq = None                # a reply to an earlier move no longer matters
+        return (True, "moving") if self._send(wait=True) else (False, self.last_stop_reason)
 
-    def _send(self):
+    def _send(self, wait=False):
         active = self.active
         if active is None:
             return False
@@ -60,12 +61,17 @@ class Drive:
                 if not (reply == "ACK" or reply.startswith("ACK,")):
                     self.stop(f"Mega rejected DRIVE: {reply}")
                     return False
-            if hasattr(self.link, "send_tracked"):
+            if wait:
+                self.link.drive(active[0], active[1], wait=True)
+            elif hasattr(self.link, "send_tracked"):
                 self._pending_seq = self.link.send_tracked(f"DRIVE,{active[0]},{active[1]}")
             else:
                 self.link.drive(active[0], active[1])
             self._sent_at = self._clock()
             return True
+        except RuntimeError as exc:
+            self.stop(f"Mega refused drive: {exc}")
+            return False
         except Exception as exc:
             self.stop(f"Mega write failed: {type(exc).__name__}")
             return False
@@ -135,9 +141,10 @@ class Head:
             return False, "head position missing; home the head again"
         steps = abs(pan - cur[0]) + abs(tilt - cur[1])
         self.target = (pan, tilt, self._clock() + steps * 0.002 + 0.5, test)
-        return (True, "moving") if self._send() else (False, "Mega head write failed")
+        self._pending_seq = None
+        return (True, "moving") if self._send(wait=True) else (False, "Mega refused or missed the head command")
 
-    def _send(self):
+    def _send(self, wait=False):
         target = self.target
         if target is None:
             return False
@@ -150,12 +157,20 @@ class Head:
                 if not (reply == "ACK" or reply.startswith("ACK,")):
                     self.release()
                     return False
-            if hasattr(self.link, "send_tracked"):
+            if wait:
+                self.link.head(target[0], target[1], wait=True)
+            elif hasattr(self.link, "send_tracked"):
                 self._pending_seq = self.link.send_tracked(f"HEAD,{target[0]},{target[1]}")
             else:
                 self.link.head(target[0], target[1])
             self._sent_at = self._clock()
             return True
+        except RuntimeError:
+            if wait:
+                self.target = None        # refused: nothing moved, so the home reference still holds
+            else:
+                self.release()
+            return False
         except Exception:
             self.release()
             return False

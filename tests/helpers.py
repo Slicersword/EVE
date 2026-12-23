@@ -31,10 +31,17 @@ class FakeLink:
         self.sent.append(name)
         return "ACK"
 
-    def drive(self, l, r): self.sent.append(("DRIVE", l, r))
+    def drive(self, l, r, wait=False):
+        if wait and self.fail:
+            raise self.fail
+        self.sent.append(("DRIVE", l, r))
+
     def stop_motion(self): self.sent.append(("DRIVE", 0, 0))
     def emergency_stop(self): self.sent.append("STOP")
-    def head(self, p, t): self.sent.append(("HEAD", p, t))
+    def head(self, p, t, wait=False):
+        if wait and self.fail:
+            raise self.fail
+        self.sent.append(("HEAD", p, t))
     def clear_stop(self):
         result = self._req("CLEAR")
         self.telemetry["latched"] = False

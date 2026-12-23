@@ -190,8 +190,16 @@ class MegaLink:
     def heartbeat(self):
         self._send("HB", heartbeat=True)
 
-    def drive(self, left: int, right: int):
-        self._send(f"DRIVE,{int(left)},{int(right)}")
+    def _motion_command(self, payload, wait):
+        """`wait` is used for the first frame of a move so a refusal reaches the person who asked.
+        The wait is short: the control thread may be queued behind it and must keep its heartbeat."""
+        if wait:
+            self.request(payload, timeout_s=min(self.ack_timeout_s, 0.1))
+        else:
+            self._send(payload)
+
+    def drive(self, left: int, right: int, wait: bool = False):
+        self._motion_command(f"DRIVE,{int(left)},{int(right)}", wait)
 
     def stop_motion(self):
         self._send("DRIVE,0,0")
@@ -199,8 +207,8 @@ class MegaLink:
     def emergency_stop(self):
         self._send("STOP")
 
-    def head(self, pan: int, tilt: int):
-        self._send(f"HEAD,{int(pan)},{int(tilt)}")
+    def head(self, pan: int, tilt: int, wait: bool = False):
+        self._motion_command(f"HEAD,{int(pan)},{int(tilt)}", wait)
 
     def clear_stop(self):
         return self.request("CLEAR")

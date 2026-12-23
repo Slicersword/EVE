@@ -301,7 +301,7 @@ class Runtime:
                     self._reminder_retry_at = time.monotonic() + 5
 
             self._reminder_pending = True
-            self.behavior.sleeping = False
+            self.behavior.wake(30)
             if not self._speak(line("remind_due", self.lang, text=reminder["text"]), self.lang, on_done=complete):
                 complete(False)
 
@@ -508,7 +508,7 @@ class Runtime:
         self._need_memory().erase_all()
         if self.home:
             self.home.clear_private_data()
-        return True, "memory erased"
+        return True, "memory erased; copies inside update backups (~/eve_backups) are not changed"
 
     def _c_remind(self, a):
         self._need_memory()

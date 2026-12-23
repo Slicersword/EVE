@@ -29,6 +29,12 @@ class Behavior:
         self._presence = False
         self._greeted_at = -1e12
         self.sleeping = False
+        self._awake_until = 0.0
+
+    def wake(self, hold_s: float):
+        """Wake for something EVE has to say, and stay awake long enough to say it."""
+        self.sleeping = False
+        self._awake_until = self._clock() + hold_s
 
     def is_night(self) -> bool:
         hour = datetime.fromtimestamp(self._clock(), self.tz).hour
@@ -43,7 +49,7 @@ class Behavior:
         self._presence = ctx.presence
         if self.sleeping and (rising or now - ctx.last_interaction < 2):
             self.sleeping = False
-        if not self.sleeping and self.idle_s and now - max(ctx.last_interaction, self._greeted_at) > self.idle_s and not ctx.presence:
+        if not self.sleeping and self.idle_s and now >= self._awake_until and now - max(ctx.last_interaction, self._greeted_at) > self.idle_s and not ctx.presence:
             self.sleeping = True
         if self.enabled and rising and now - self._greeted_at > self.cooldown:
             self._greeted_at = now

@@ -1,5 +1,15 @@
 # Change log
 
+## Code audit fixes — 23 December 2026
+
+- A reminder or note that contains a stop word is saved instead of only stopping EVE.
+- "Cancel timer" and "cancel reminder" remove only a single waiting item; say "cancel all reminders" for all.
+- Compound times such as "1 hour and 30 minutes" are added up. Spoken "continue story" loads the saved story.
+- A drive or head command refused by the Mega is reported as refused.
+- Reminders keep EVE awake while she speaks, refused web requests no longer break the next one, and
+  each kind of saved Home record has its own limit.
+- LAN control logs a plain-HTTP warning, memory erase mentions update backups, and fix-branch CI fails on failed checks.
+
 ## Fresh-build safety audit — 7 December 2026
 
 - Start commissioning with fresh records. Power acceptance reflects two banks

@@ -19,7 +19,7 @@ LANGUAGES = ("en", "hi", "mr", "hi-en", "mr-en", "hi-mixed", "mr-mixed")
 SPOKEN = {
     ("game", "start"): ("play a game", "खेल खेलते हैं", "खेळ खेळूया", "game khelu"),
     ("story", "start"): ("start a story", "कहानी सुनाओ", "गोष्ट सांग", "goshta sang"),
-    ("story", "resume"): ("continue story", "कहानी आगे सुनाओ", "गोष्ट पुढे सांग", "goshta pudhe sang"),
+    ("story", "continue"): ("continue story", "कहानी आगे सुनाओ", "गोष्ट पुढे सांग", "goshta pudhe sang"),
     ("kitchen", "next"): ("next step", "अगला कदम", "पुढची पायरी", "pudhchi payari"),
     ("kitchen", "repeat"): ("repeat step", "कदम दोहराओ", "पायरी पुन्हा सांग", "payari punha sang"),
     ("music_stop", "stop"): ("stop music", "संगीत बंद करो", "गाणे बंद कर", "gane band kar"),

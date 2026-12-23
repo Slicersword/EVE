@@ -77,6 +77,9 @@ def main(argv=None) -> int:
     log(f"Face:    http://127.0.0.1:{net['port']}/")
     where = "<this-pi-ip>" if net["host"] == "0.0.0.0" else "127.0.0.1"
     log(f"Control: http://{where}:{net['port']}/control   (token: run  python3 tools/evectl.py token)")
+    if net["host"] == "0.0.0.0":
+        log("WARNING: LAN control uses plain HTTP, so others on this network can capture the token. "
+            "Use an SSH tunnel on any network you do not trust.")
     done = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: done.set())

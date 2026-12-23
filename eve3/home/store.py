@@ -41,8 +41,8 @@ class HomeStore:
                 if cursor.rowcount != 1:
                     raise ValueError("record not found")
                 return record_id
-            if self.db.execute("SELECT COUNT(*) FROM records").fetchone()[0] >= 300:
-                raise ValueError("home record limit reached; delete an old entry")
+            if self.db.execute("SELECT COUNT(*) FROM records WHERE kind=?", (kind,)).fetchone()[0] >= 300:
+                raise ValueError(f"saved {kind} limit reached; delete an old entry")
             return self.db.execute("INSERT INTO records(kind,body,updated) VALUES(?,?,?)",
                                    (kind, body, time.time())).lastrowid
 

@@ -54,6 +54,11 @@ LINES = {
     "forget_hint": {"en": "To erase my memory, use the control page.", "hi": "याददाश्त मिटाने के लिए कंट्रोल पेज इस्तेमाल करें।",
                     "mr": "आठवणी पुसण्यासाठी कंट्रोल पेज वापरा."},
     "cancelled": {"en": "Reminders cancelled.", "hi": "रिमाइंडर रद्द किए।", "mr": "आठवणी रद्द केल्या."},
+    "cancel_none": {"en": "There are no reminders to cancel.", "hi": "रद्द करने के लिए कोई रिमाइंडर नहीं है।",
+                    "mr": "रद्द करण्यासाठी कोणतीही आठवण नाही."},
+    "cancel_which": {"en": "You have {count} reminders. Cancel one on the Home page, or say cancel all reminders.",
+                     "hi": "आपके {count} रिमाइंडर हैं। होम पेज पर एक रद्द करें, या कहें: सब रिमाइंडर रद्द।",
+                     "mr": "तुमच्या {count} आठवणी आहेत. होम पेजवर एक रद्द करा, किंवा म्हणा: सगळ्या आठवणी रद्द."},
     "status_ok": {"en": "I am okay.", "hi": "मैं ठीक हूँ।", "mr": "मी ठीक आहे."},
     "status_bad": {"en": "Something needs attention: {why}.", "hi": "कुछ देखना पड़ेगा: {why}.", "mr": "काहीतरी बघावं लागेल: {why}."},
     "sleep": {"en": "Good night.", "hi": "शुभ रात्रि।", "mr": "शुभ रात्री."},
@@ -180,6 +185,14 @@ class Brain:
             return say("remind_daily_set" if a["daily"] else "remind_at_set", time=result)
         if name == "cancel_reminders" and self.memory:
             self.memory.cancel_reminders()
+            return say("cancelled")
+        if name == "cancel_one" and self.memory:
+            waiting = self.memory.pending_reminders()
+            if len(waiting) > 1:
+                return say("cancel_which", count=len(waiting))
+            if not waiting:
+                return say("cancel_none")
+            self.memory.cancel_reminder(waiting[0]["id"])
             return say("cancelled")
         if name == "remember" and self.memory:
             try:

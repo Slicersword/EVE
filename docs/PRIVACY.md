@@ -43,3 +43,7 @@ board for holders of that token. Music is selected and played in the browser
 without uploading a file. The expression WAVs are original generated cues, and
 the bundled activity catalog contains prepared examples. Git does not contain
 the Pi's saved household records.
+
+"Erase all memory" clears the live database. Copies inside update backups (`~/eve_backups`)
+and your own backups remain until you delete them. LAN control uses plain HTTP, so use an SSH
+tunnel on a network you do not trust.

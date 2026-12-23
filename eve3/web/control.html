@@ -75,7 +75,7 @@ const acts={
   jog:b=>cmd('head_jog',{pan:+(b.dataset.p||0),tilt:+(b.dataset.t||0),confirm:$('clear').checked}),
   notes:async()=>{$('out').textContent=JSON.stringify((await cmd('notes')).message,null,1)},
   rem:async()=>{$('out').textContent=JSON.stringify((await cmd('reminders')).message,null,1)},
-  erase:()=>confirm('Erase ALL notes and reminders?')&&cmd('erase_memory',{confirm:true}),
+  erase:()=>confirm('Erase ALL notes and reminders? Copies inside update backups are kept.')&&cmd('erase_memory',{confirm:true}),
 };
 document.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>acts[b.dataset.do](b));
 $('chat').onkeydown=e=>{if(e.key==='Enter')acts.chat()};

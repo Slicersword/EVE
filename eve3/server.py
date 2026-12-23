@@ -51,6 +51,8 @@ def make_handler(runtime):
             self.send_response(code)
             self.send_header("Content-Type", ctype if ctype.startswith("audio/") else ctype + "; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
+            if self.close_connection:
+                self.send_header("Connection", "close")
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
@@ -92,7 +94,19 @@ def make_handler(runtime):
                 return self._json(200, runtime.status())
             self._json(404, {"ok": False, "message": "not found"})
 
+        def _read_body(self):
+            """Consume the body before any reply, so a refusal cannot corrupt the next request."""
+            try:
+                length = int(self.headers.get("Content-Length", ""))
+            except ValueError:
+                length = None
+            if length is None or not 0 <= length <= MAX_HOME_BODY or self.headers.get("Transfer-Encoding"):
+                self.close_connection = True
+                return length, b""
+            return length, self.rfile.read(length)
+
         def do_POST(self):
+            length, raw = self._read_body()
             if not host_allowed(self.headers.get("Host", "")):
                 return self._json(403, {"ok": False, "message": "bad host"})
             path = urlparse(self.path).path
@@ -100,15 +114,13 @@ def make_handler(runtime):
                 return self._json(404, {"ok": False, "message": "not found"})
             if not self._token_ok():
                 return self._json(401, {"ok": False, "message": "token required"})
-            try:
-                length = int(self.headers.get("Content-Length", ""))
-            except ValueError:
+            if length is None:
                 return self._json(411, {"ok": False, "message": "length required"})
             limit = MAX_HOME_BODY if path == "/api/home-command" else MAX_BODY
             if not 0 < length <= limit:
                 return self._json(413, {"ok": False, "message": "request too large"})
             try:
-                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                body = json.loads(raw.decode("utf-8"))
                 name, args = body["name"], body.get("args", {})
             except (ValueError, KeyError, TypeError, UnicodeError):
                 return self._json(400, {"ok": False, "message": "bad JSON"})

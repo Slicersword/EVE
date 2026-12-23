@@ -33,7 +33,9 @@ def strip_wake(text: str, wake_words) -> tuple[bool, str]:
 # (intent, words/phrases). Checked in order; STOP is first so it always wins.
 _RULES = [
     ("stop", ["stop", "halt", "freeze", "ruk", "ruko", "ruk ja", "bas", "thamb", "thamba", "रुक", "रुको", "रुक जा", "बस", "थांब", "थांबा"]),
-    ("cancel_reminders", ["cancel reminder", "cancel reminders", "cancel timer", "रिमाइंडर रद्द", "आठवण रद्द"]),
+    ("cancel_reminders", ["cancel reminders", "cancel timers", "cancel all reminders", "cancel all timers",
+                          "सब रिमाइंडर रद्द", "सगळ्या आठवणी रद्द"]),
+    ("cancel_one", ["cancel reminder", "cancel timer", "रिमाइंडर रद्द", "आठवण रद्द"]),
     ("remind", ["remind", "reminder", "yaad dila", "yaad dilana", "aathvan", "athavan", "याद दिला", "याद दिलाना", "आठवण"]),
     ("timer", ["timer", "टाइमर", "टायमर"]),
     ("forget_hint", ["forget everything", "erase memory", "सब भूल जा", "सगळं विसर"]),
@@ -66,7 +68,7 @@ _UNITS = [(3600, r"hours?|hrs?|ghante|ghanta|taas|tasa|घंटे|घंटा
           (1, r"seconds?|secs?|sekand|सेकंड|सेकंद")]
 _FILLER = re.compile(r"^(?:me |mujhe |mala |मुझे |मला )?(?:in |after |to |that |ki |ke |baad |bad |nantar |kar |kara |de |dena |बाद |नंतर |की |कि |के |कर |करा |दे |देना )*")
 _EXACT_RULES = {"forward", "turn_left", "turn_right", "look_left", "look_right", "look_up", "look_down",
-                "look_center", "sleep", "wake", "cancel_reminders", "recall"}
+                "look_center", "sleep", "wake", "cancel_reminders", "cancel_one", "recall"}
 
 # -- clock-time reminders: "at 6 pm", "रोज सुबह 8 बजे", "उद्या संध्याकाळी 6 वाजता" ----------
 _TOMORROW = ("tomorrow", "कल", "उद्या", "kal", "udya")
@@ -94,13 +96,24 @@ def _has(text: str, phrase: str) -> bool:
     return re.search(rf"(?<![\wऀ-ॿ]){re.escape(phrase)}(?![\wऀ-ॿ])", text) is not None
 
 
+_UNIT_ANY = "|".join(f"(?P<u{scale}>{unit})" for scale, unit in _UNITS)
+_PART = re.compile(rf"(\d{{1,4}})\s*(?:{_UNIT_ANY})(?![\wऀ-ॿ])")
+_JOIN = re.compile(r"\s*(?:(?:and|और|आणि|aur|ani)\s+)?")
+
+
 def _find_duration(text: str):
-    """First '<number> <unit>' in the text, hours before minutes before seconds."""
-    for scale, unit in _UNITS:
-        m = re.search(rf"(\d{{1,4}})\s*(?:{unit})(?![\wऀ-ॿ])", text)
-        if m:
-            return scale, m
-    return None
+    """-> (seconds, start, end) of the first duration, adding up parts such as '1 hour and 30 minutes'."""
+    first = _PART.search(text)
+    if not first:
+        return None
+    total, end, smallest, match = 0, first.start(), None, first
+    while match:
+        scale = next(scale for scale, _ in _UNITS if match[f"u{scale}"] is not None)
+        if smallest is not None and scale >= smallest:
+            break                                       # parts must go from larger to smaller units
+        total, end, smallest = total + int(match[1]) * scale, match.end(), scale
+        match = _PART.match(text, _JOIN.match(text, end).end())
+    return total, first.start(), end
 
 
 def _duration(text: str):
@@ -108,8 +121,8 @@ def _duration(text: str):
     found = _find_duration(text)
     if not found:
         return None, text
-    scale, m = found
-    return int(m[1]) * scale, " ".join((text[:m.start()] + " " + text[m.end():]).split())
+    seconds, start, end = found
+    return seconds, " ".join((text[:start] + " " + text[end:]).split())
 
 
 def _after(text: str, phrases) -> str:
@@ -166,7 +179,7 @@ def _reminder(text: str, phrases, name: str) -> Intent:
         return Intent("remind_unclear")                 # repeats other than daily are not supported
     clock = _CLOCK.search(text)
     duration = _find_duration(text)
-    if clock and (not duration or clock.start() < duration[1].start()):
+    if clock and (not duration or clock.start() < duration[1]):
         return _clock_reminder(text, clock, phrases, name)
     seconds, rest = _duration(text)
     if seconds is None:
@@ -175,11 +188,39 @@ def _reminder(text: str, phrases, name: str) -> Intent:
     return Intent("remind", {"seconds": seconds, "text": what or "timer"})
 
 
+def _phrases(name: str) -> list[str]:
+    return next(phrases for rule, phrases in _RULES if rule == name)
+
+
+def _request(command: str) -> Intent | None:
+    """A reminder or note whose own words contain a stop word ("remind me to stop the stove",
+    "remember the bus stop") is still a reminder or note. A sentence that opens with a stop word stops."""
+    if any(command == p or command.startswith(p + " ") for p in _phrases("stop")):
+        return None
+    opens = lambda phrase: re.match(rf"(?:set (?:a |an )?)?{re.escape(phrase)}(?![\wऀ-ॿ])", command)
+    for name in ("remind", "timer"):
+        phrases = _phrases(name)
+        if any(_has(command, p) for p in phrases):
+            timed = _find_duration(command) or _CLOCK.search(command)
+            if not timed and any(command.endswith(" " + p) for p in _phrases("stop")):
+                return None                             # "timer stop" is a stop
+            if timed or any(opens(p) or command.endswith(" " + p) for p in phrases):
+                return _reminder(command, phrases, name)
+    if any(command.startswith(p + " ") for p in _phrases("remember")):
+        what = _after(command, _phrases("remember"))
+        return Intent("remember", {"text": what}) if what else Intent("remember_unclear")
+    return None
+
+
 def parse(text: str) -> Intent | None:
     t = normalize(text)
     if not t:
         return None
     command = t.removeprefix("please ").removesuffix(" please")
+    if command not in _phrases("cancel_reminders") and command not in _phrases("cancel_one"):
+        request = _request(command)
+        if request:
+            return request
     for name, phrases in _RULES:
         if name in _EXACT_RULES:
             if command in phrases:

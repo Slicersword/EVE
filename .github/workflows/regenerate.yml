@@ -44,3 +44,7 @@ jobs:
           git add -A
           git diff --cached --quiet || git commit -m 'Rebuild generated files'
           git push
+      - name: Fail if any check failed
+        run: |
+          cat ci-report.txt
+          ! grep -E '^(unittest|check_repo|check_clone|build_docs|check_site|node tests) exit [1-9]' ci-report.txt
