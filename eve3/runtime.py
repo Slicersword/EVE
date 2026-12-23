@@ -407,7 +407,10 @@ class Runtime:
         return True, "emergency stop - latched until the owner clears it"
 
     def _c_clear(self, a):
-        self._stop_movement("preparing to clear safety latch")
+        # CLEAR already runs under _motion_lock. Stop stale actuator targets without
+        # cancelling the attended session or its face-tracking preference.
+        self.drive.stop("preparing to clear safety latch")
+        self.head.stop()
         verdict = self.gate.clear(self.hub.snapshot(), self.link)
         return verdict.ok, verdict.reason
 
