@@ -1,6 +1,6 @@
 # Pi 4 / Bookworm arm64. apt supplies serial and smbus2 via --system-site-packages.
 pyserial>=3.5,<4
-smbus2>=0.4,<1
+smbus2>=0.6.1,<1
 # Blinka 10 uses the v2 GPIO bindings on Pi 4. Install them in the EVE venv.
 gpiod==2.6.0
 Adafruit-Blinka==10.4.0
