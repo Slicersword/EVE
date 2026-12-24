@@ -6,7 +6,7 @@ EVE is a four-wheel home robot built around a Raspberry Pi 4 and Arduino Mega 25
 It has a touchscreen face, a pan/tilt head, distance/cliff/tilt sensing, local voice,
 English/Hindi/Marathi commands, and optional local notes and reminders.
 
-Read [what every feature does](docs/CAPABILITIES.md), follow [terminal-by-terminal
+Read [what every feature does](docs/CAPABILITIES.md), [the home companion roadmap](docs/HOME_COMPANION_ROADMAP.md), follow [terminal-by-terminal
 wiring](docs/WIRING.md), and use the optional [build progress notebook](docs/PROGRESS.md)
 to save checkmarks, notes and measurements in your browser. Export/import backups
 let you keep progress across devices; no account or subscription is needed.
