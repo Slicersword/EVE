@@ -1,0 +1,9 @@
+# Require owner review for every change once branch protection enables code-owner reviews.
+* @Slicersword
+
+# Keep automation and security policy changes explicitly owner-reviewed.
+/.github/ @Slicersword
+/SECURITY.md @Slicersword
+/docs/REPOSITORY_SECURITY.md @Slicersword
+/firmware/ @Slicersword
+/eve3/ @Slicersword
