@@ -3,5 +3,5 @@ pyserial>=3.5,<4
 smbus2>=0.4,<1
 # Blinka 10 uses the v2 GPIO bindings on Pi 4. Install them in the EVE venv.
 gpiod==2.6.0
-Adafruit-Blinka==10.4.0
+Adafruit-Blinka==10.5.0
 adafruit-circuitpython-vl53l0x==3.6.19
